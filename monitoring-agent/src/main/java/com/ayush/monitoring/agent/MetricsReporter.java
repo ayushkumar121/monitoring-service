@@ -51,6 +51,7 @@ class MetricsReporter implements Runnable {
         }
         LatencyRegistry.disable();
         ErrorMetrics.disable();
+        LogRecorder.disable();
     }
 
     /** @param last whether the app is shutting down, so nothing should be held back */
@@ -146,10 +147,19 @@ class MetricsReporter implements Runnable {
                 .map(e -> "{\"fingerprint\":" + ServerClient.quote(e.fingerprint())
                         + ",\"type\":" + ServerClient.quote(e.type())
                         + ",\"location\":" + ServerClient.quote(e.location())
-                        + ",\"message\":" + (e.message() == null ? null : ServerClient.quote(e.message()))
+                        + ",\"message\":" + quoteOrNull(e.message())
                         + ",\"stackTrace\":" + ServerClient.quote(e.stackTrace())
                         + ",\"count\":" + e.count()
                         + ",\"lastSeen\":" + e.lastSeen() + "}")
+                .collect(Collectors.joining(","));
+        String logs = LogRecorder.drain().stream()
+                .map(l -> "{\"level\":" + ServerClient.quote(l.level())
+                        + ",\"time\":" + l.time()
+                        + ",\"logger\":" + ServerClient.quote(l.logger())
+                        + ",\"thread\":" + ServerClient.quote(l.thread())
+                        + ",\"endpoint\":" + quoteOrNull(l.endpoint())
+                        + ",\"message\":" + ServerClient.quote(l.message())
+                        + ",\"stackTrace\":" + quoteOrNull(l.stackTrace()) + "}")
                 .collect(Collectors.joining(","));
         JvmMetrics.Sample jvm = jvmMetrics.sample();
 
@@ -159,6 +169,7 @@ class MetricsReporter implements Runnable {
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"
                 + ",\"errors\":[" + errors + "]"
+                + ",\"logs\":[" + logs + "]"
                 + ",\"traffic\":" + traffic
                 + ",\"jvm\":{\"heapUsed\":" + jvm.heapUsed()
                 + ",\"heapMax\":" + jvm.heapMax()
@@ -167,6 +178,10 @@ class MetricsReporter implements Runnable {
                 + ",\"gcCount\":" + jvm.gcCount()
                 + ",\"gcMillis\":" + jvm.gcMillis()
                 + ",\"cpuPercent\":" + jvm.cpuPercent() + "}}";
+    }
+
+    private static String quoteOrNull(String value) {
+        return value == null ? "null" : ServerClient.quote(value);
     }
 
     private static String latency(LatencyRegistry.Snapshot s) {

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${service.fullName + ' logs'})}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
+
+<main>
+    <th:block th:replace="~{fragments/service :: header('logs')}"></th:block>
+
+    <form class="log-filter" method="get" th:action="@{/dashboard/services/{id}/logs(id=${service.id})}">
+        <input type="hidden" name="minutes" th:if="${range.minutes != null}" th:value="${range.minutes}">
+        <input type="hidden" name="from" th:if="${range.minutes == null}" th:value="${range.from}">
+        <input type="hidden" name="to" th:if="${range.minutes == null}" th:value="${range.to}">
+        <select name="level" aria-label="Level" onchange="this.form.submit()">
+            <option th:each="l : ${levels}" th:value="${l}" th:selected="${l == filter.level}"
+                    th:text="${l.name() == 'DEBUG' ? 'All levels' : l.label}"></option>
+        </select>
+        <input type="search" name="text" maxlength="200" placeholder="Search logs" aria-label="Search logs" th:value="${filter.text}">
+        <button type="submit">Search</button>
+        <a class="icon-button" aria-label="Download all matching logs" title="Download all matching logs"
+           th:href="@{/dashboard/services/{id}/logs/download(id=${service.id},level=${filter.level},text=${filter.text})} + '&' + ${range.query}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15V3"/>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <path d="m7 10 5 5 5-5"/>
+            </svg>
+        </a>
+    </form>
+
+    <table class="logs" th:unless="${lines.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Time</th>
+            <th>Message</th>
+            <th>Endpoint</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="l : ${lines}">
+            <td th:text="${#temporals.format(l.time(), 'd MMM, HH:mm:ss.SSS')}"></td>
+            <td class="operation">
+                <a data-panel th:title="${l.message}" th:href="@{/dashboard/services/{id}/logs/{logId}(id=${service.id},logId=${l.id})} + '?' + ${range.query}">
+                    <span class="verb" th:classappend="${'level-' + l.level.toLowerCase()}" th:text="${l.level}"></span><span th:text="${l.message.isBlank() ? '(no message)' : l.message}"></span>
+                    <small class="empty" th:text="${l.shortLogger()}"></small></a>
+            </td>
+            <td th:text="${l.endpoint ?: '–'}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${lines.isEmpty()}">
+        No logs found in this period. Which levels are collected is chosen in
+        <a th:href="@{/dashboard/services/{id}/settings(id=${service.id})}">Settings</a>.
+    </p>
+    <p th:if="${older}">
+        <a class="button" th:href="@{/dashboard/services/{id}/logs(id=${service.id},level=${filter.level},text=${filter.text},before=${older})} + '&' + ${range.query}">Older</a>
+    </p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
+<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
+
+</body>
+</html>

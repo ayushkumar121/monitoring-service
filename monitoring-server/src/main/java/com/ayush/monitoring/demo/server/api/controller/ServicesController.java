@@ -2,6 +2,7 @@ package com.ayush.monitoring.demo.server.api.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,8 +26,8 @@ public class ServicesController {
 
 
     @PostMapping("/register")
-    public RegisterServiceResponse register(@AuthenticationPrincipal Long namespaceId,
-                                            @RequestBody RegisterServiceRequest request) {
+    public ResponseEntity<RegisterServiceResponse> register(@AuthenticationPrincipal Long namespaceId,
+                                                            @RequestBody RegisterServiceRequest request) {
         String name = request.name() == null ? "" : request.name().strip();
         if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name must be 1-100 characters");
@@ -37,12 +38,13 @@ public class ServicesController {
                 .param(name)
                 .update();
 
-        long id = jdbc.sql("SELECT id FROM services WHERE namespace_id = ? AND name = ?")
+        // Also tells the agent the log level set on the dashboard.
+        return jdbc.sql("SELECT id, log_level FROM services WHERE namespace_id = ? AND name = ?")
                 .param(namespaceId)
                 .param(name)
-                .query(Long.class)
+                .query((rs, rowNum) -> ResponseEntity.ok()
+                        .header("X-Log-Level", rs.getString("log_level"))
+                        .body(new RegisterServiceResponse(rs.getLong("id"), name)))
                 .single();
-
-        return new RegisterServiceResponse(id, name);
     }
 }

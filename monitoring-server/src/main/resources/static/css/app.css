@@ -276,6 +276,11 @@ dd {
     margin-top: 0.25rem;
 }
 
+.settings h2 {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0;
+}
+
 .settings input[type="number"] {
     width: 6rem;
 }
@@ -306,7 +311,7 @@ button:hover:enabled, .button:hover, .icon-button:hover {
     background: #f6f6f6;
 }
 
-button:disabled, input:disabled {
+button:disabled, input:disabled, select:disabled {
     opacity: 0.4;
     cursor: default;
 }
@@ -481,6 +486,47 @@ time-range-input label {
 
 .operation small {
     margin-top: 0.3rem;
+}
+
+.log-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1.5rem 0 1rem;
+}
+
+.log-filter input[type="search"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.logs td:not(.operation) {
+    white-space: nowrap;
+}
+
+@media (min-width: 801px) {
+    .logs .operation {
+        width: 70%;
+    }
+}
+
+dd.long {
+    overflow-wrap: anywhere;
+}
+
+.verb.level-error {
+    background: #fdeaea;
+    color: #a32020;
+}
+
+.verb.level-warn {
+    background: #fdf3dc;
+    color: #7d5200;
+}
+
+.verb.level-info {
+    background: #e8f1fc;
+    color: #1757ac;
 }
 
 /* Colored by what it does: read, create, change or delete. */

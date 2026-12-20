@@ -17,12 +17,17 @@ class DispatchAdvice {
         if (request.getAttribute("com.ayush.monitoring.start") == null) {
             request.setAttribute("com.ayush.monitoring.start", System.nanoTime());
         }
+        LogRecorder.enterRequest();
     }
 
     @Advice.OnMethodExit(onThrowable = Throwable.class, suppress = Throwable.class)
     static void exit(@Advice.Argument(0) HttpServletRequest request,
                      @Advice.Argument(1) HttpServletResponse response,
                      @Advice.Thrown Throwable thrown) {
+        LogRecorder.exitRequest(
+                request.getMethod(),
+                request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
+                thrown);
         // Skip error pages and forwards, which would count the same request again.
         DispatcherType type = request.getDispatcherType();
         if (type != DispatcherType.REQUEST && type != DispatcherType.ASYNC) {

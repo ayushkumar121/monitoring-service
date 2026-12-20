@@ -17,7 +17,7 @@ class ServerClient {
         this.config = config;
     }
 
-    /** Returns the HTTP status. */
+    /** Returns the HTTP status. The server also answers with the log level set on the dashboard. */
     int post(String path, String json) throws IOException {
         HttpURLConnection connection = (HttpURLConnection)
                 URI.create(config.server() + path).toURL().openConnection();
@@ -32,7 +32,12 @@ class ServerClient {
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(json.getBytes(StandardCharsets.UTF_8));
             }
-            return connection.getResponseCode();
+            int status = connection.getResponseCode();
+            String logLevel = connection.getHeaderField("X-Log-Level");
+            if (isSuccess(status) && logLevel != null) {
+                LogRecorder.setLevel(logLevel);
+            }
+            return status;
         } finally {
             connection.disconnect();
         }

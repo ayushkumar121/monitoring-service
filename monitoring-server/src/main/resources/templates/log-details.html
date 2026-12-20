@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Log')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
+
+<main>
+    <p><a th:href="@{/dashboard/services/{id}/logs(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName + ' logs'}"></span></a></p>
+
+    <!-- The side panel shows only this part -->
+    <section th:fragment="panel">
+        <h2 class="endpoint"><span class="verb" th:classappend="${'level-' + line.level.toLowerCase()}" th:text="${line.level}"></span><span th:text="${line.shortLogger()}"></span></h2>
+        <dl>
+            <dt>Time</dt>
+            <dd th:text="${#temporals.format(line.time(), 'd MMM yyyy, HH:mm:ss.SSS')}"></dd>
+            <dt>Logger</dt>
+            <dd class="long" th:text="${line.logger}"></dd>
+            <dt>Thread</dt>
+            <dd class="long" th:text="${line.thread}"></dd>
+            <th:block th:if="${line.endpoint}">
+                <dt>Endpoint</dt>
+                <dd class="long" th:text="${line.endpoint}"></dd>
+            </th:block>
+        </dl>
+
+        <h3>Message</h3>
+        <pre class="sql" th:text="${line.message}"></pre>
+
+        <th:block th:if="${line.stackTrace}">
+            <h3>Stack trace</h3>
+            <pre class="stack-trace" tabindex="0" th:text="${line.stackTrace}"></pre>
+        </th:block>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

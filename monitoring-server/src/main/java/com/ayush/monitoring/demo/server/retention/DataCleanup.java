@@ -24,6 +24,7 @@ class DataCleanup {
                 Retention retention = retentions.find(serviceId);
                 retentions.deleteApmBefore(serviceId, daysAgo(retention.apmDays()));
                 retentions.deleteTrafficBefore(serviceId, daysAgo(retention.trafficDays()));
+                retentions.deleteLogsBefore(serviceId, daysAgo(retention.logDays()));
             } catch (RuntimeException e) {
                 log.warn("Could not delete old data of service {}. Trying again in an hour", serviceId, e);
             }

@@ -6,6 +6,7 @@ want to monitor.
 - **APIs:** throughput, response times and errors
 - **Traffic:** IP addresses and countries
 - **Database:** MySQL queries
+- **Logs:** Logback and Log4j 2, at the level you choose for each service
 
 ## Setup
 

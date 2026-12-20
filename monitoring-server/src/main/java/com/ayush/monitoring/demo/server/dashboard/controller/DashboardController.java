@@ -2,6 +2,7 @@ package com.ayush.monitoring.demo.server.dashboard.controller;
 
 import com.ayush.monitoring.demo.server.dashboard.repository.ServiceView;
 import com.ayush.monitoring.demo.server.dashboard.repository.ServiceViewRepository;
+import com.ayush.monitoring.demo.server.logs.LogLevel;
 import com.ayush.monitoring.demo.server.metrics.ErrorDetails;
 import com.ayush.monitoring.demo.server.metrics.ErrorRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
@@ -234,6 +235,8 @@ public class DashboardController {
                               Model model) {
         model.addAttribute("service", findService(id, principal));
         model.addAttribute("retention", retentions.find(id));
+        model.addAttribute("logLevel", retentions.findLogLevel(id));
+        model.addAttribute("logLevels", LogLevel.values());
         model.addAttribute("maxDays", Retention.MAX_DAYS);
         model.addAttribute("saved", saved != null);
         return "service-settings";
@@ -243,13 +246,15 @@ public class DashboardController {
     public String saveSettings(@PathVariable("id") long id,
                                @RequestParam("apmDays") int apmDays,
                                @RequestParam("trafficDays") int trafficDays,
+                               @RequestParam("logDays") int logDays,
+                               @RequestParam("logLevel") LogLevel logLevel,
                                @ModelAttribute(name = "range", binding = false) TimeRange range,
                                Principal principal) {
-        Retention retention = new Retention(apmDays, trafficDays);
+        Retention retention = new Retention(apmDays, trafficDays, logDays);
         if (!retention.isValid()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "days must be 1-" + Retention.MAX_DAYS);
         }
-        if (!retentions.update(principal.getName(), id, retention)) {
+        if (!retentions.update(principal.getName(), id, retention, logLevel)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return "redirect:/dashboard/services/{id}/settings?saved&" + range.query();

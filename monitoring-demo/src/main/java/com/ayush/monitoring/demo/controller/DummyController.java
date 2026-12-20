@@ -1,5 +1,7 @@
 package com.ayush.monitoring.demo.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +15,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @RestController
 @RequestMapping("/dummy")
 public class DummyController {
+
+    private static final Logger log = LoggerFactory.getLogger(DummyController.class);
 
     private final JdbcClient jdbc;
 
@@ -38,6 +42,16 @@ public class DummyController {
     @GetMapping("/fail")
     public void fail() {
         throw new IllegalStateException("Dummy failure");
+    }
+
+    /** Writes a log line at each level. DEBUG is off in Spring Boot unless the app turns it on. */
+    @GetMapping("/log")
+    public Map<String, String> log() {
+        log.debug("Dummy debug line");
+        log.info("Dummy info line");
+        log.warn("Dummy warning, with password=hidden");
+        log.error("Dummy error", new IllegalStateException("Something to log"));
+        return Map.of("message", "Logged");
     }
 
     /** Runs a fast query. */

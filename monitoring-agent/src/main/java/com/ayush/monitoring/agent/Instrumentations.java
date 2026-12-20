@@ -13,8 +13,10 @@ class Instrumentations {
 
     /** The main class of each instrumentation, and what it collects. */
     private static final Map<String, String> LABELS = Map.of(
-            SpringMvcInstrumentation.DISPATCHER_SERVLET, "Spring MVC request",
-            MySqlInstrumentation.STATEMENT, "MySQL query");
+            SpringMvcInstrumentation.DISPATCHER_SERVLET, "Spring MVC request metrics",
+            MySqlInstrumentation.STATEMENT, "MySQL query metrics",
+            LoggingInstrumentation.LOGBACK, "Logback lines",
+            LoggingInstrumentation.LOG4J, "Log4j lines");
 
     static void install(Instrumentation inst) {
         // We don't need Byte Buddy's use of sun.misc.Unsafe, which prints warnings on Java 24+.
@@ -27,6 +29,7 @@ class Instrumentations {
         builder = SpringMvcInstrumentation.addTo(builder);
         builder = MySqlInstrumentation.addTo(builder);
         builder = BackgroundErrorInstrumentation.addTo(builder);
+        builder = LoggingInstrumentation.addTo(builder);
         builder.installOn(inst);
     }
 
@@ -37,7 +40,7 @@ class Instrumentations {
                                      boolean loaded, DynamicType dynamicType) {
             String label = LABELS.get(type.getName());
             if (label != null) {
-                MonitoringAgent.log("collecting " + label + " metrics");
+                MonitoringAgent.log("collecting " + label);
             }
         }
 
@@ -47,7 +50,7 @@ class Instrumentations {
             // Called for any class; the app keeps running with the original one.
             String label = LABELS.get(typeName);
             if (label != null) {
-                MonitoringAgent.log("could not collect " + label + " metrics: " + error);
+                MonitoringAgent.log("could not collect " + label + ": " + error);
             }
         }
     }

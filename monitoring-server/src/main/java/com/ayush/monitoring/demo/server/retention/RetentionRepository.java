@@ -1,5 +1,6 @@
 package com.ayush.monitoring.demo.server.retention;
 
+import com.ayush.monitoring.demo.server.logs.LogLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -16,19 +17,24 @@ public class RetentionRepository {
     private final JdbcTemplate jdbc;
 
     public Retention find(long serviceId) {
-        return jdbc.queryForObject("SELECT apm_days, traffic_days FROM services WHERE id = ?",
-                (rs, rowNum) -> new Retention(rs.getInt("apm_days"), rs.getInt("traffic_days")), serviceId);
+        return jdbc.queryForObject("SELECT apm_days, traffic_days, log_days FROM services WHERE id = ?",
+                (rs, rowNum) -> new Retention(rs.getInt("apm_days"), rs.getInt("traffic_days"), rs.getInt("log_days")),
+                serviceId);
+    }
+
+    public LogLevel findLogLevel(long serviceId) {
+        return LogLevel.valueOf(jdbc.queryForObject("SELECT log_level FROM services WHERE id = ?", String.class, serviceId));
     }
 
     /** Returns false if the user is not an admin of the service's namespace. */
-    public boolean update(String email, long serviceId, Retention retention) {
+    public boolean update(String email, long serviceId, Retention retention, LogLevel logLevel) {
         return jdbc.update("""
                 UPDATE services s
                 JOIN user_namespaces un ON un.namespace_id = s.namespace_id
                 JOIN users u ON u.id = un.user_id
-                SET s.apm_days = ?, s.traffic_days = ?
+                SET s.apm_days = ?, s.traffic_days = ?, s.log_days = ?, s.log_level = ?
                 WHERE s.id = ? AND u.email = ? AND un.role = 'ADMIN'
-                """, retention.apmDays(), retention.trafficDays(), serviceId, email) == 1;
+                """, retention.apmDays(), retention.trafficDays(), retention.logDays(), logLevel.name(), serviceId, email) == 1;
     }
 
     List<Long> findServiceIds() {
@@ -54,6 +60,10 @@ public class RetentionRepository {
         for (String table : List.of("traffic_ips", "traffic_clients", "traffic_referrers")) {
             deleteRows(table, "service_id", serviceId, epochMs);
         }
+    }
+
+    void deleteLogsBefore(long serviceId, long epochMs) {
+        deleteRows("logs", "service_id", serviceId, epochMs);
     }
 
     /** In small steps, so that agents can keep saving meanwhile. */

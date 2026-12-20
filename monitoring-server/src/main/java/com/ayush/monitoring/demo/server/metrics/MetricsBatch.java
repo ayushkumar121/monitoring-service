@@ -1,13 +1,14 @@
 package com.ayush.monitoring.demo.server.metrics;
 
+import com.ayush.monitoring.demo.server.logs.LogLevel;
 import com.ayush.monitoring.demo.server.traffic.IpAddresses;
 
 import java.util.List;
 
-/** What an agent sends every 10 seconds. Older agents don't send queries, errors, jvm or traffic. */
+/** What an agent sends every 10 seconds. Older agents don't send queries, errors, logs, jvm or traffic. */
 public record MetricsBatch(String service, String instance, long windowStart,
-                           List<Endpoint> endpoints, List<Query> queries, List<Error> errors, Jvm jvm,
-                           Traffic traffic) {
+                           List<Endpoint> endpoints, List<Query> queries, List<Error> errors, List<Log> logs,
+                           Jvm jvm, Traffic traffic) {
 
     private static final int MAX_ITEMS = 2_000;
     private static final int MAX_SOURCES = 2_500;
@@ -16,6 +17,7 @@ public record MetricsBatch(String service, String instance, long windowStart,
         endpoints = endpoints == null ? List.of() : endpoints;
         queries = queries == null ? List.of() : queries;
         errors = errors == null ? List.of() : errors;
+        logs = logs == null ? List.of() : logs;
     }
 
     public record Endpoint(String method, String route, int status,
@@ -46,6 +48,23 @@ public record MetricsBatch(String service, String instance, long windowStart,
                     && (message == null || message.length() <= 1_000)
                     && stackTrace != null && stackTrace.length() <= 10_000
                     && count > 0 && lastSeen > 0;
+        }
+    }
+
+    /**
+     * @param endpoint   null outside of requests
+     * @param stackTrace null without an exception
+     */
+    public record Log(LogLevel level, long time, String logger, String thread, String endpoint,
+                      String message, String stackTrace) {
+
+        boolean isValid() {
+            return level != null && level != LogLevel.OFF && time > 0
+                    && logger != null && logger.length() <= 255
+                    && thread != null && thread.length() <= 255
+                    && (endpoint == null || endpoint.length() <= 255)
+                    && message != null && message.length() <= 5_000
+                    && (stackTrace == null || stackTrace.length() <= 12_000);
         }
     }
 
@@ -83,6 +102,7 @@ public record MetricsBatch(String service, String instance, long windowStart,
                 && endpoints.size() <= MAX_ITEMS && endpoints.stream().allMatch(e -> e != null && e.isValid())
                 && queries.size() <= MAX_ITEMS && queries.stream().allMatch(q -> q != null && q.isValid())
                 && errors.size() <= MAX_ITEMS && errors.stream().allMatch(e -> e != null && e.isValid())
+                && logs.size() <= MAX_ITEMS && logs.stream().allMatch(l -> l != null && l.isValid())
                 && (traffic == null || traffic.isValid());
     }
 

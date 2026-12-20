@@ -1,5 +1,7 @@
 package com.ayush.monitoring.demo.server.api.controller;
 
+import com.ayush.monitoring.demo.server.logs.LogLevel;
+import com.ayush.monitoring.demo.server.logs.LogRepository;
 import com.ayush.monitoring.demo.server.metrics.ErrorRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.MetricsBatch;
@@ -8,12 +10,12 @@ import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
 import com.ayush.monitoring.demo.server.traffic.TrafficRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,26 +30,32 @@ public class MetricsController {
     private final ErrorRepository errors;
     private final JvmMetricsRepository jvmMetrics;
     private final TrafficRepository traffic;
+    private final LogRepository logs;
 
+    private record Service(long id, LogLevel logLevel) {}
+
+    /** Answers with the log level set on the dashboard, so that agents follow it without a restart. */
     @PostMapping
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void save(@AuthenticationPrincipal Long namespaceId, @RequestBody MetricsBatch batch) {
+    public ResponseEntity<Void> save(@AuthenticationPrincipal Long namespaceId, @RequestBody MetricsBatch batch) {
         if (!batch.isValid()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid metrics");
         }
 
-        long serviceId = jdbc.sql("SELECT id FROM services WHERE namespace_id = ? AND name = ?")
+        Service service = jdbc.sql("SELECT id, log_level FROM services WHERE namespace_id = ? AND name = ?")
                 .param(namespaceId)
                 .param(batch.service())
-                .query(Long.class)
+                .query((rs, rowNum) -> new Service(rs.getLong("id"), LogLevel.valueOf(rs.getString("log_level"))))
                 .optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "service not registered"));
 
+        long serviceId = service.id();
         // If one of these fails, the agent resends the batch and rows already saved are skipped.
         metrics.save(serviceId, batch);
         queryMetrics.save(serviceId, batch);
         errors.save(serviceId, batch);
         jvmMetrics.save(serviceId, batch);
         traffic.save(serviceId, batch);
+        logs.save(serviceId, batch, service.logLevel());
+        return ResponseEntity.noContent().header("X-Log-Level", service.logLevel().name()).build();
     }
 }

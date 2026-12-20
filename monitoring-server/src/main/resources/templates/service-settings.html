@@ -23,6 +23,16 @@
         <span><input type="number" id="traffic-days" name="trafficDays" min="1" th:max="${maxDays}" required
                      th:value="${retention.trafficDays}" th:disabled="${!service.admin}"> days</span>
 
+        <label for="log-days">Logs <small class="empty">Log lines with their stack traces</small></label>
+        <span><input type="number" id="log-days" name="logDays" min="1" th:max="${maxDays}" required
+                     th:value="${retention.logDays}" th:disabled="${!service.admin}"> days</span>
+
+        <h2>Log level</h2>
+        <label for="log-level">Collect</label>
+        <select id="log-level" name="logLevel" th:disabled="${!service.admin}">
+            <option th:each="l : ${logLevels}" th:value="${l}" th:text="${l.label}" th:selected="${l == logLevel}"></option>
+        </select>
+
         <button type="submit" th:if="${service.admin}">Save</button>
         <p class="empty" th:unless="${service.admin}">Only admins of <span th:text="${service.namespace}"></span> can change this.</p>
     </form>

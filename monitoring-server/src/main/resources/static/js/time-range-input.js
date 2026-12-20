@@ -107,10 +107,10 @@
             }
         }
 
-        /** Returns the URL with its range replaced. */
+        /** Returns the URL with its range replaced, on the first page if it has pages. */
         static applyTo(href, range) {
             const url = new URL(href, location.href);
-            ['minutes', 'from', 'to'].forEach(name => url.searchParams.delete(name));
+            ['minutes', 'from', 'to', 'before'].forEach(name => url.searchParams.delete(name));
             Object.entries(range).forEach(([name, value]) => url.searchParams.set(name, value));
             return url.href;
         }
