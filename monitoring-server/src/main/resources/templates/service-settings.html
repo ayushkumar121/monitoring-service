@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${service.fullName + ' settings'})}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
+
+<main>
+    <th:block th:replace="~{fragments/service :: header('settings')}"></th:block>
+
+    <h2>Data retention</h2>
+    <p class="empty">How long this service's data is kept. Older data is deleted for good, usually within an hour.</p>
+
+    <p class="notice" role="status" th:if="${saved}">Saved.</p>
+
+    <form class="settings" id="retention" method="post"
+          th:action="@{/dashboard/services/{id}/settings(id=${service.id})} + '?' + ${range.query}">
+        <label for="apm-days">APM <small class="empty">Endpoints, queries, errors and JVM</small></label>
+        <span><input type="number" id="apm-days" name="apmDays" min="1" th:max="${maxDays}" required
+                     th:value="${retention.apmDays}" th:disabled="${!service.admin}"> days</span>
+
+        <label for="traffic-days">Traffic <small class="empty">IP addresses, countries, clients and referrers</small></label>
+        <span><input type="number" id="traffic-days" name="trafficDays" min="1" th:max="${maxDays}" required
+                     th:value="${retention.trafficDays}" th:disabled="${!service.admin}"> days</span>
+
+        <button type="submit" th:if="${service.admin}">Save</button>
+        <p class="empty" th:unless="${service.admin}">Only admins of <span th:text="${service.namespace}"></span> can change this.</p>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    document.getElementById('retention').addEventListener('submit', event => {
+        const shorter = [...event.target.querySelectorAll('input[type=number]')]
+            .some(input => Number(input.value) < Number(input.defaultValue));
+        if (shorter && !confirm('Keep data for a shorter time? Anything older will be deleted and can\'t be recovered.')) {
+            event.preventDefault();
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -4,18 +4,21 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** In-memory counts and durations for each key, e.g. each endpoint or SQL query. */
+/** In-memory counts and durations for each key, e.g. each endpoint, SQL query or IP address. */
 final class LatencyRegistry<K> {
 
     /** Upper bounds in ms; a last bucket holds everything slower. Must match LatencyBuckets on the server. */
     private static final long[] BUCKETS_MS = {5, 10, 25, 50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000};
 
-    /** Stops unusual apps from growing memory without limit. */
-    private static final int MAX_KEYS = 1_000;
-
     private static volatile boolean enabled = true;
 
     private final Map<K, Stats> entries = new ConcurrentHashMap<>();
+    private final int maxKeys;
+
+    /** @param maxKeys stops unusual apps from growing memory without limit */
+    LatencyRegistry(int maxKeys) {
+        this.maxKeys = maxKeys;
+    }
 
     record Snapshot(long count, long errors, long totalMicros, long maxMicros, long[] buckets) {}
 
@@ -25,7 +28,7 @@ final class LatencyRegistry<K> {
         while (enabled) {
             Stats stats = entries.get(key);
             if (stats == null) {
-                K target = entries.size() < MAX_KEYS ? key : overflow;
+                K target = entries.size() < maxKeys ? key : overflow;
                 stats = entries.computeIfAbsent(target, k -> new Stats());
             }
             if (stats.add(micros, error)) {

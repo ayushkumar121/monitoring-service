@@ -10,6 +10,12 @@ import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.SummaryService;
 import com.ayush.monitoring.demo.server.metrics.TimeRange;
+import com.ayush.monitoring.demo.server.retention.Retention;
+import com.ayush.monitoring.demo.server.retention.RetentionRepository;
+import com.ayush.monitoring.demo.server.traffic.TrafficKind;
+import com.ayush.monitoring.demo.server.traffic.TrafficRepository;
+import com.ayush.monitoring.demo.server.traffic.TrafficRow;
+import com.ayush.monitoring.demo.server.traffic.TrafficSummaryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -17,6 +23,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,14 +31,16 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.security.Principal;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/dashboard")
 @RequiredArgsConstructor
 public class DashboardController {
 
-    /** How many endpoints, queries and errors the service page shows. */
+    /** How many rows each table on the APM and traffic pages shows. */
     private static final int TOP = 5;
 
     /** The most that the pages listing all of them show. Agents also stop at 1,000 of each at a time. */
@@ -43,6 +52,9 @@ public class DashboardController {
     private final QueryMetricsRepository queryMetrics;
     private final ErrorRepository errors;
     private final JvmMetricsRepository jvmMetrics;
+    private final TrafficSummaryService trafficSummaries;
+    private final TrafficRepository traffic;
+    private final RetentionRepository retentions;
     private final JsonMapper json;
 
     /** Available to every page here, from the parameters set by the time-range-input component. */
@@ -69,10 +81,15 @@ public class DashboardController {
     }
 
     @GetMapping("/services/{id}")
-    public String getService(@PathVariable("id") long id,
-                             @ModelAttribute(name = "range", binding = false) TimeRange range,
-                             Principal principal,
-                             Model model) {
+    public String getService(@ModelAttribute(name = "range", binding = false) TimeRange range) {
+        return "redirect:/dashboard/services/{id}/apm?" + range.query();
+    }
+
+    @GetMapping("/services/{id}/apm")
+    public String getApm(@PathVariable("id") long id,
+                         @ModelAttribute(name = "range", binding = false) TimeRange range,
+                         Principal principal,
+                         Model model) {
         model.addAttribute("service", findService(id, principal));
         List<JvmPoint> jvm = jvmMetrics.findPoints(id, range);
         model.addAttribute("cards", summaries.findCards(id, range));
@@ -83,6 +100,54 @@ public class DashboardController {
         model.addAttribute("hasJvm", jvm.stream().anyMatch(p -> p.heapUsedMb() != null));
         model.addAttribute("jvmPoints", json.writeValueAsString(jvm));
         return "service-details";
+    }
+
+    @GetMapping("/services/{id}/traffic")
+    public String getTraffic(@PathVariable("id") long id,
+                             @ModelAttribute(name = "range", binding = false) TimeRange range,
+                             Principal principal,
+                             Model model) {
+        model.addAttribute("service", findService(id, principal));
+        TimeRange sent = range.forTraffic();
+        Map<TrafficKind, List<TrafficRow>> rows = new EnumMap<>(TrafficKind.class);
+        for (TrafficKind kind : TrafficKind.values()) {
+            rows.put(kind, traffic.findRows(id, kind, sent, TOP));
+        }
+        model.addAttribute("cards", trafficSummaries.findCards(id, sent));
+        model.addAttribute("summaryPoints", json.writeValueAsString(trafficSummaries.findPoints(id, sent)));
+        model.addAttribute("rows", rows);
+        return "traffic";
+    }
+
+    /** All countries, IP addresses and so on. */
+    @GetMapping("/services/{id}/traffic/{kind}")
+    public String getTrafficRows(@PathVariable("id") long id,
+                                 @PathVariable("kind") String path,
+                                 @ModelAttribute(name = "range", binding = false) TimeRange range,
+                                 Principal principal,
+                                 Model model) {
+        model.addAttribute("service", findService(id, principal));
+        TrafficKind kind = findKind(path);
+        model.addAttribute("kind", kind);
+        addRows(model, traffic.findRows(id, kind, range.forTraffic(), ALL));
+        return "traffic-rows";
+    }
+
+    /** A single country, IP address and so on. A full page, or just its charts when opened in the side panel. */
+    @GetMapping("/services/{id}/traffic/{kind}/details")
+    public String getTrafficDetails(@PathVariable("id") long id,
+                                    @PathVariable("kind") String path,
+                                    @RequestParam("value") String value,
+                                    @RequestHeader(name = "X-Panel", defaultValue = "false") boolean inPanel,
+                                    @ModelAttribute(name = "range", binding = false) TimeRange range,
+                                    Principal principal,
+                                    Model model) {
+        model.addAttribute("service", findService(id, principal));
+        TrafficKind kind = findKind(path);
+        model.addAttribute("kind", kind);
+        model.addAttribute("name", kind.label(value));
+        model.addAttribute("points", json.writeValueAsString(traffic.findPoints(id, kind, value, range.forTraffic())));
+        return inPanel ? "traffic-details :: panel" : "traffic-details";
     }
 
     @GetMapping("/services/{id}/endpoints")
@@ -162,10 +227,42 @@ public class DashboardController {
         return inPanel ? "error-details :: panel" : "error-details";
     }
 
+    @GetMapping("/services/{id}/settings")
+    public String getSettings(@PathVariable("id") long id,
+                              @RequestParam(name = "saved", required = false) String saved,
+                              Principal principal,
+                              Model model) {
+        model.addAttribute("service", findService(id, principal));
+        model.addAttribute("retention", retentions.find(id));
+        model.addAttribute("maxDays", Retention.MAX_DAYS);
+        model.addAttribute("saved", saved != null);
+        return "service-settings";
+    }
+
+    @PostMapping("/services/{id}/settings")
+    public String saveSettings(@PathVariable("id") long id,
+                               @RequestParam("apmDays") int apmDays,
+                               @RequestParam("trafficDays") int trafficDays,
+                               @ModelAttribute(name = "range", binding = false) TimeRange range,
+                               Principal principal) {
+        Retention retention = new Retention(apmDays, trafficDays);
+        if (!retention.isValid()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "days must be 1-" + Retention.MAX_DAYS);
+        }
+        if (!retentions.update(principal.getName(), id, retention)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/dashboard/services/{id}/settings?saved&" + range.query();
+    }
+
     private void addRows(Model model, List<?> rows) {
         model.addAttribute("rows", rows);
         model.addAttribute("rowsJson", json.writeValueAsString(rows));
         model.addAttribute("limit", ALL);
+    }
+
+    private static TrafficKind findKind(String path) {
+        return TrafficKind.find(path).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     private ServiceView findService(long id, Principal principal) {

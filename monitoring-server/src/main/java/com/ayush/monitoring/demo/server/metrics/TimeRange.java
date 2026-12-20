@@ -15,6 +15,10 @@ public record TimeRange(Integer minutes, long from, long to, long stepMs) {
     private static final int DEFAULT_MINUTES = 30;
     private static final long MAX_MS = Duration.ofDays(90).toMillis();
     private static final int MAX_POINTS = 60;
+    private static final long MINUTE_MS = 60_000;
+
+    /** Agents send each minute of traffic within 10 seconds of its end. */
+    private static final long TRAFFIC_DELAY_MS = 15_000;
     private static final long[] STEPS_MINUTES = {1, 2, 5, 10, 15, 30, 60, 180, 360, 720, 1_440, 2_880};
 
     /**
@@ -49,8 +53,23 @@ public record TimeRange(Integer minutes, long from, long to, long stepMs) {
         return minutes != null ? "minutes=" + minutes : "from=" + from + "&to=" + to;
     }
 
+    /**
+     * The same period in whole minutes, up to the last one that agents have sent traffic for.
+     * Otherwise charts would always drop to zero at the end.
+     */
+    public TimeRange forTraffic() {
+        long lastSent = wholeMinute(System.currentTimeMillis() - TRAFFIC_DELAY_MS);
+        long end = minutes != null ? lastSent : Math.min(wholeMinute(to), lastSent);
+        long start = minutes != null ? end - Duration.ofMinutes(minutes).toMillis() : wholeMinute(from);
+        return new TimeRange(minutes, Math.min(start, end - MINUTE_MS), end, stepMs);
+    }
+
+    private static long wholeMinute(long epochMs) {
+        return epochMs - epochMs % MINUTE_MS;
+    }
+
     /** The period of the same length just before this one. */
-    TimeRange previous() {
+    public TimeRange previous() {
         return new TimeRange(null, from - (to - from), from, stepMs);
     }
 
@@ -59,7 +78,7 @@ public record TimeRange(Integer minutes, long from, long to, long stepMs) {
     }
 
     /** One item per step, oldest first. The last step is shorter if the range doesn't divide evenly. */
-    <T> List<T> fill(LongFunction<T> emptyPointAt) {
+    public <T> List<T> fill(LongFunction<T> emptyPointAt) {
         List<T> points = new ArrayList<>();
         for (long start = from; start < to; start += stepMs) {
             points.add(emptyPointAt.apply(start));
@@ -67,7 +86,7 @@ public record TimeRange(Integer minutes, long from, long to, long stepMs) {
         return points;
     }
 
-    double minutesInStep(int step) {
+    public double minutesInStep(int step) {
         return Math.min(stepMs, to - from - step * stepMs) / 60_000.0;
     }
 }

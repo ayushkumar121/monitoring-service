@@ -10,6 +10,7 @@ public class MonitoringAgent {
             log("loaded for app '" + config.app() + "', server " + config.server());
 
             ErrorMetrics.setIncludeMessages(config.errorMessages());
+            TrafficMetrics.configure(config.clientIp());
             ErrorMetrics.watchThreads();
             Instrumentations.install(inst);
 
@@ -27,7 +28,7 @@ public class MonitoringAgent {
     /** Sends the last few seconds of metrics, without holding up shutdown for more than 2 seconds. */
     private static void flush(MetricsReporter reporter) {
         try {
-            startDaemon(reporter::report, "monitoring-agent-flush").join(2_000);
+            startDaemon(() -> reporter.report(true), "monitoring-agent-flush").join(2_000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

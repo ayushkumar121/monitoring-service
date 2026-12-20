@@ -150,6 +150,28 @@ dd {
     color: #777;
 }
 
+.settings {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    gap: 1.25rem 3rem;
+    align-items: center;
+    justify-items: start;
+}
+
+.settings label small {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+.settings input {
+    width: 6rem;
+}
+
+.settings p {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 /* One size and style for all controls, instead of each browser's own. */
 input, select, button, .button, .icon-button {
     box-sizing: border-box;
@@ -171,7 +193,7 @@ button:hover:enabled, .button:hover, .icon-button:hover {
     background: #f6f6f6;
 }
 
-button:disabled {
+button:disabled, input:disabled {
     opacity: 0.4;
     cursor: default;
 }
@@ -243,13 +265,13 @@ a[data-panel][aria-current] {
     height: 180px;
 }
 
-.chart-grid {
+.chart-grid, .table-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
     gap: 0 2rem;
 }
 
-.chart-grid > div {
+.chart-grid > div, .table-grid > section {
     min-width: 0;
 }
 
@@ -288,6 +310,20 @@ a[data-panel][aria-current] {
 
 time-range-input label {
     color: #777;
+}
+
+.traffic {
+    table-layout: fixed;
+}
+
+.traffic th:first-child {
+    width: 40%;
+}
+
+.traffic td, .traffic a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .query, .error {
@@ -362,6 +398,30 @@ time-range-input label {
     justify-content: center;
     width: 2.25rem;
     padding: 0;
+}
+
+.tabs {
+    display: flex;
+    gap: 1.75rem;
+    border-bottom: 1px solid #ddd;
+}
+
+.tabs a {
+    margin-bottom: -1px;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 2px solid transparent;
+    color: #555;
+    text-decoration: none;
+}
+
+.tabs a:hover {
+    color: #1757ac;
+}
+
+.tabs a[aria-current="page"] {
+    border-color: #1757ac;
+    color: #1757ac;
+    font-weight: 600;
 }
 
 .namespace {

@@ -5,6 +5,7 @@ import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.MetricsBatch;
 import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
+import com.ayush.monitoring.demo.server.traffic.TrafficRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,6 +27,7 @@ public class MetricsController {
     private final QueryMetricsRepository queryMetrics;
     private final ErrorRepository errors;
     private final JvmMetricsRepository jvmMetrics;
+    private final TrafficRepository traffic;
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -46,5 +48,6 @@ public class MetricsController {
         queryMetrics.save(serviceId, batch);
         errors.save(serviceId, batch);
         jvmMetrics.save(serviceId, batch);
+        traffic.save(serviceId, batch);
     }
 }

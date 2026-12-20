@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Needs "service" and "range" in the model, and the side-panel fragment on the page -->
+<th:block th:fragment="table(kind, rows)">
+    <table class="traffic" th:unless="${rows.isEmpty()}">
+        <thead>
+        <tr>
+            <th th:text="${kind.columnTitle}"></th>
+            <th th:if="${kind.name() == 'IPS'}">Country</th>
+            <th>Requests</th>
+            <th>Share</th>
+            <th>4xx/5xx</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+            <td>
+                <a data-panel th:title="${r.name}" th:text="${r.name}"
+                   th:href="@{/dashboard/services/{id}/traffic/{kind}/details(id=${service.id},kind=${kind.path},value=${r.value})} + '&' + ${range.query}"></a>
+            </td>
+            <td th:if="${kind.name() == 'IPS'}" th:title="${r.countryName()}" th:text="${r.country.isEmpty() ? '–' : r.country}"></td>
+            <td th:text="${r.requests}"></td>
+            <td th:text="${#numbers.formatDecimal(r.sharePercent, 1, 1)} + '%'"></td>
+            <td th:text="${#numbers.formatDecimal(r.errorPercent, 1, 1)} + '%'"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${rows.isEmpty()}">Nothing recorded in this period.</p>
+</th:block>
+
+</body>
+</html>

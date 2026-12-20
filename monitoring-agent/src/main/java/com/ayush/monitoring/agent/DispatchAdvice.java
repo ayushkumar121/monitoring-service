@@ -32,11 +32,19 @@ class DispatchAdvice {
             return;
         }
         long start = (Long) request.getAttribute("com.ayush.monitoring.start");
+        int status = thrown == null ? response.getStatus() : 500;
         RequestMetrics.record(
                 request.getMethod(),
                 request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
-                thrown == null ? response.getStatus() : 500,
+                status,
                 System.nanoTime() - start);
+        TrafficMetrics.record(
+                request.getRemoteAddr(),
+                request.getHeaders("X-Forwarded-For"),
+                request.getHeader("User-Agent"),
+                request.getHeader("Referer"),
+                request.getServerName(),
+                status);
         if (thrown != null) {
             ErrorMetrics.recordRequest(
                     request.getMethod(),

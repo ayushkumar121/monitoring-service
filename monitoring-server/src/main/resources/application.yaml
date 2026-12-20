@@ -10,3 +10,6 @@ spring:
   session:
     jdbc:
       initialize-schema: never # Flyway creates the tables
+monitoring:
+  traffic:
+    country-database: ${MONITORING_COUNTRY_DB:} # Path of GeoLite2-Country.mmdb. Without it, countries are unknown

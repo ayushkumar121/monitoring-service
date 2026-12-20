@@ -3,11 +3,11 @@ package com.ayush.monitoring.demo.server.metrics;
 import java.util.Locale;
 
 /**
- * One card at the top of the service details page.
+ * One card at the top of a service page.
  *
  * @param change     compared with the period before, or null if there's nothing to compare with
  * @param tone       how the change is colored: neutral, good, warning or bad
- * @param series     the field of {@link SummaryPoint} that the trend line shows
+ * @param series     the field of the points on the page that the trend line shows
  */
 public record SummaryCard(String label, String value, String unit, String change, String tone,
                           String series, String color) {
@@ -32,22 +32,48 @@ public record SummaryCard(String label, String value, String unit, String change
     }
 
     static SummaryCard errorRate(Double percent, Double previousPercent) {
-        String change = null;
-        String tone = "neutral";
-        if (percent != null && previousPercent != null) {
-            double points = percent - previousPercent;
-            boolean steady = Math.abs(points) < STEADY_POINTS;
-            change = steady ? "steady" : arrow(points) + decimal(Math.abs(points)) + " pts";
-            tone = steady ? "neutral" : points > 0 ? "bad" : "good";
-        }
-        return new SummaryCard("Error rate", percent == null ? NO_VALUE : decimal(percent), "%", change, tone,
-                "errorPercent", "#ec4647");
+        return percentage("Error rate", percent, previousPercent, "bad", "errorPercent", "#ec4647");
     }
 
     static SummaryCard errors(double count, Double previousCount) {
         return new SummaryCard("Errors", compact(count), "unhandled",
                 percentChange(count, previousCount), tone(count, previousCount, STEADY_PERCENT, "bad"),
                 "errors", "#6a4ce2");
+    }
+
+    public static SummaryCard requests(double count, Double previousCount) {
+        return count("Requests", count, "total", previousCount, "requestsPerMinute", "#257de0");
+    }
+
+    public static SummaryCard uniqueIps(double count, Double previousCount) {
+        return count("Unique IPs", count, "", previousCount, "uniqueIps", "#00886d");
+    }
+
+    public static SummaryCard botTraffic(Double percent, Double previousPercent) {
+        return percentage("Bot traffic", percent, previousPercent, "warning", "botPercent", "#f47230");
+    }
+
+    public static SummaryCard countries(double count, Double previousCount) {
+        return count("Countries", count, "", previousCount, "countries", "#6a4ce2");
+    }
+
+    /** More or fewer of these is neither good nor bad. */
+    private static SummaryCard count(String label, double count, String unit, Double previousCount,
+                                     String series, String color) {
+        return new SummaryCard(label, compact(count), unit, percentChange(count, previousCount), "neutral", series, color);
+    }
+
+    private static SummaryCard percentage(String label, Double percent, Double previousPercent, String worse,
+                                          String series, String color) {
+        String change = null;
+        String tone = "neutral";
+        if (percent != null && previousPercent != null) {
+            double points = percent - previousPercent;
+            boolean steady = Math.abs(points) < STEADY_POINTS;
+            change = steady ? "steady" : arrow(points) + decimal(Math.abs(points)) + " pts";
+            tone = steady ? "neutral" : points > 0 ? worse : "good";
+        }
+        return new SummaryCard(label, percent == null ? NO_VALUE : decimal(percent), "%", change, tone, series, color);
     }
 
     private static String percentChange(Double value, Double previous) {

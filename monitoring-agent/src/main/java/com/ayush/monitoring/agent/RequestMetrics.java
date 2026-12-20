@@ -10,7 +10,7 @@ public final class RequestMetrics {
     private static final Set<String> METHODS =
             Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS");
 
-    private static final LatencyRegistry<Endpoint> REGISTRY = new LatencyRegistry<>();
+    private static final LatencyRegistry<Endpoint> REGISTRY = new LatencyRegistry<>(1_000);
 
     private RequestMetrics() {}
 

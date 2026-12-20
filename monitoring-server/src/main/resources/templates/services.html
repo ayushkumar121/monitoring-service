@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('APM')}"></head>
+<head th:replace="~{fragments/layout :: head('SERVICES')}"></head>
 <body>
 
-<nav th:replace="~{fragments/layout :: sidebar('apm')}"></nav>
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
 
 <main>
-    <h1>APM</h1>
+    <h1>SERVICES</h1>
     <table th:unless="${services.isEmpty()}">
         <thead>
         <tr>
@@ -17,7 +17,7 @@
         </thead>
         <tbody>
         <tr th:each="s : ${services}">
-            <td><a th:href="@{/dashboard/services/{id}(id=${s.id})}" th:text="${s.name}"></a></td>
+            <td><a th:href="@{/dashboard/services/{id}/apm(id=${s.id})}" th:text="${s.name}"></a></td>
             <td th:text="${s.namespace}"></td>
             <td th:text="${#temporals.format(s.registeredAt, 'd MMM yyyy, HH:mm')}"></td>
         </tr>

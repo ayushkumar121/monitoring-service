@@ -3,10 +3,10 @@
 <head th:replace="~{fragments/layout :: head(${error.shortType})}"></head>
 <body>
 
-<nav th:replace="~{fragments/layout :: sidebar('apm')}"></nav>
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
 
 <main>
-    <p><a th:href="@{/dashboard/services/{id}(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName}"></span></a></p>
+    <p><a th:href="@{/dashboard/services/{id}/apm(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName}"></span></a></p>
 
     <!-- The side panel shows only this part -->
     <section th:fragment="panel" th:attr="data-points=${points}, data-name=${service.fullName + ' ' + error.shortType}">

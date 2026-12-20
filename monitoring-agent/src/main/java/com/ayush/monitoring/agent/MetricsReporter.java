@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 class MetricsReporter implements Runnable {
 
     private static final long INTERVAL_MS = 10_000;
+    private static final long MINUTE_MS = 60_000;
 
     /** Five minutes of batches are kept while the server is down, then the oldest are dropped. */
     private static final int MAX_PENDING = 30;
@@ -24,6 +26,7 @@ class MetricsReporter implements Runnable {
     private final JvmMetrics jvmMetrics = new JvmMetrics();
     private final Deque<String> pending = new ArrayDeque<>();
     private long windowStart = System.currentTimeMillis();
+    private long trafficMinute = windowStart / MINUTE_MS;
     private boolean warned;
 
     MetricsReporter(AgentConfig config, ServerClient client, ServiceRegistrar registrar) {
@@ -41,7 +44,7 @@ class MetricsReporter implements Runnable {
                 return;
             }
             try {
-                report();
+                report(false);
             } catch (RuntimeException e) {
                 warnOnce("could not report metrics: " + e);
             }
@@ -50,19 +53,20 @@ class MetricsReporter implements Runnable {
         ErrorMetrics.disable();
     }
 
-    synchronized void report() {
-        collect();
+    /** @param last whether the app is shutting down, so nothing should be held back */
+    synchronized void report(boolean last) {
+        collect(last);
         if (registrar.state() == ServiceRegistrar.State.REGISTERED) {
             send();
         }
     }
 
-    private void collect() {
+    private void collect(boolean last) {
         long start = windowStart;
         // Always moves forward, so two batches never share a window even if the clock goes back.
         windowStart = Math.max(System.currentTimeMillis(), start + 1);
 
-        String batch = toJson(start);
+        String batch = toJson(start, traffic(last));
         if (pending.size() == MAX_PENDING) {
             pending.removeFirst();
         }
@@ -97,7 +101,36 @@ class MetricsReporter implements Runnable {
         }
     }
 
-    private String toJson(long start) {
+    /**
+     * Traffic is sent once a minute instead of every 10 seconds, since there can be many addresses.
+     * Null in between.
+     */
+    private String traffic(boolean last) {
+        long minute = System.currentTimeMillis() / MINUTE_MS;
+        if (minute == trafficMinute && !last) {
+            return null;
+        }
+        long start = trafficMinute * MINUTE_MS;
+        trafficMinute = minute;
+        TrafficMetrics.Snapshot traffic = TrafficMetrics.drain();
+        if (traffic.isEmpty()) {
+            return null;
+        }
+        return "{\"windowStart\":" + start
+                + ",\"ips\":" + counts(traffic.ips())
+                + ",\"userAgents\":" + counts(traffic.userAgents())
+                + ",\"referrers\":" + counts(traffic.referrers()) + "}";
+    }
+
+    private static String counts(Map<String, LatencyRegistry.Snapshot> entries) {
+        return entries.entrySet().stream()
+                .map(e -> "{\"name\":" + ServerClient.quote(e.getKey())
+                        + ",\"count\":" + e.getValue().count()
+                        + ",\"errors\":" + e.getValue().errors() + "}")
+                .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    private String toJson(long start, String traffic) {
         String endpoints = RequestMetrics.drain().entrySet().stream()
                 .map(e -> "{\"method\":" + ServerClient.quote(e.getKey().method())
                         + ",\"route\":" + ServerClient.quote(e.getKey().route())
@@ -126,6 +159,7 @@ class MetricsReporter implements Runnable {
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"
                 + ",\"errors\":[" + errors + "]"
+                + ",\"traffic\":" + traffic
                 + ",\"jvm\":{\"heapUsed\":" + jvm.heapUsed()
                 + ",\"heapMax\":" + jvm.heapMax()
                 + ",\"nonHeapUsed\":" + jvm.nonHeapUsed()

@@ -15,7 +15,7 @@ import java.util.Optional;
 public class ServiceViewRepository {
 
     private static final String VISIBLE_SERVICES = """
-            SELECT s.id, s.name, n.name AS namespace, s.created_at
+            SELECT s.id, s.name, n.name AS namespace, s.created_at, un.role
             FROM services s
             JOIN namespaces n ON n.id = s.namespace_id
             JOIN user_namespaces un ON un.namespace_id = s.namespace_id
@@ -45,6 +45,7 @@ public class ServiceViewRepository {
                 rs.getLong("id"),
                 rs.getString("name"),
                 rs.getString("namespace"),
-                rs.getTimestamp("created_at").toLocalDateTime());
+                rs.getTimestamp("created_at").toLocalDateTime(),
+                rs.getString("role").equals("ADMIN"));
     }
 }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- The name, time range and tabs of a service. Needs "service" and "range" in the model -->
+<th:block th:fragment="header(tab)">
+    <div class="page-header">
+        <div>
+            <div class="title">
+                <a class="icon-button" th:href="@{/dashboard/services}" aria-label="All services" title="All services">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m12 19-7-7 7-7"/>
+                        <path d="M19 12H5"/>
+                    </svg>
+                </a>
+                <h1><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></h1>
+            </div>
+            <small class="empty">Registered <span th:text="${#temporals.format(service.registeredAt, 'd MMM yyyy, HH:mm')}"></span></small>
+        </div>
+        <div class="toolbar" th:if="${tab != 'settings'}">
+            <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
+        </div>
+    </div>
+    <nav class="tabs" aria-label="Service">
+        <a th:href="@{/dashboard/services/{id}/apm(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'apm' ? 'page' : null}">APM</a>
+        <a th:href="@{/dashboard/services/{id}/traffic(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'traffic' ? 'page' : null}">Traffic</a>
+        <a th:href="@{/dashboard/services/{id}/settings(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'settings' ? 'page' : null}">Settings</a>
+    </nav>
+</th:block>
+
+<!-- Needs "cards" and "summaryPoints" in the model -->
+<th:block th:fragment="cards">
+    <section class="cards" aria-label="Summary" th:attr="data-points=${summaryPoints}">
+        <div class="card" th:each="c : ${cards}">
+            <div class="card-label" th:text="${c.label}"></div>
+            <div class="card-value">
+                <span><strong th:text="${c.value}"></strong> <span class="empty" th:text="${c.unit}"></span></span>
+                <span class="badge" th:if="${c.change}" th:classappend="${c.tone}" th:text="${c.change}"
+                      title="Compared with the period just before this one"></span>
+            </div>
+            <div class="sparkline">
+                <canvas data-sparkline role="img"
+                        th:attr="data-series=${c.series + ':' + c.label}, data-unit=${' ' + c.unit}, data-color=${c.color}, aria-label=${c.label + ' over time'}"></canvas>
+            </div>
+        </div>
+    </section>
+</th:block>
+
+</body>
+</html>

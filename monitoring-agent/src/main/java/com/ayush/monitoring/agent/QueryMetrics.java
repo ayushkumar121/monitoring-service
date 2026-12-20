@@ -9,7 +9,7 @@ public final class QueryMetrics {
     private static final int MAX_CACHED = 1_000;
     private static final int MAX_CACHED_LENGTH = 10_000;
 
-    private static final LatencyRegistry<String> REGISTRY = new LatencyRegistry<>();
+    private static final LatencyRegistry<String> REGISTRY = new LatencyRegistry<>(1_000);
     private static final Map<String, String> NORMALIZED = new ConcurrentHashMap<>();
 
     /** The driver's execute methods call each other, so only the outermost call on a thread counts. */
