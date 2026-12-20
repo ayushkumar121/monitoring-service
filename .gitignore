@@ -1,4 +1,9 @@
-/monitoring-server/target/
-/monitoring-demo/target/
-/monitoring-agent/target/
-/.idea/
+# IntelliJ
+.idea/
+*.iml
+
+# Maven
+target/
+
+# macOS
+.DS_Store
