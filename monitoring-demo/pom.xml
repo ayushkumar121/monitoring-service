@@ -11,4 +11,11 @@
 
     <artifactId>monitoring-demo</artifactId>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+            <version>${spring.version}</version>
+        </dependency>
+    </dependencies>
 </project>
