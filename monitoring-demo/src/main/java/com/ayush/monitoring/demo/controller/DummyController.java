@@ -49,7 +49,7 @@ public class DummyController {
     public Map<String, String> log() {
         log.debug("Dummy debug line");
         log.info("Dummy info line");
-        log.warn("Dummy warning, with password=hidden");
+        log.warn("Dummy warning");
         log.error("Dummy error", new IllegalStateException("Something to log"));
         return Map.of("message", "Logged");
     }

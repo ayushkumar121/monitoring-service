@@ -121,7 +121,7 @@ public final class LogRecorder {
         }
     }
 
-    /** Formats and masks the lines here, on the agent's own thread, so that the app doesn't wait for it. */
+    /** Formats stack traces here, on the agent's own thread, so that the app doesn't wait for it. */
     static List<Snapshot> drain() {
         List<Line> drained;
         synchronized (LogRecorder.class) {
@@ -138,8 +138,8 @@ public final class LogRecorder {
                 continue; // The level has changed since.
             }
             Snapshot snapshot = new Snapshot(LEVELS.get(line.level), line.time, line.logger, line.thread,
-                    line.request == null ? null : line.request.endpoint, SecretMasker.mask(line.message),
-                    line.error == null ? null : SecretMasker.mask(StackTraces.format(line.error)));
+                    line.request == null ? null : line.request.endpoint, line.message,
+                    line.error == null ? null : StackTraces.format(line.error));
             length += snapshot.length();
             if (length > MAX_BATCH_LENGTH) {
                 synchronized (LogRecorder.class) {
