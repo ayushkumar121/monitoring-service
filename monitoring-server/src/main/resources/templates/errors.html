@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${service.fullName + ' errors'})}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('apm')}"></nav>
+
+<main th:attr="data-rows=${rowsJson}, data-name=${service.fullName + ' errors'}">
+    <p><a th:href="@{/dashboard/services/{id}(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName}"></span></a></p>
+
+    <div class="page-header">
+        <h1>Errors</h1>
+        <div class="toolbar">
+            <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
+            <button type="button" data-download th:disabled="${rows.isEmpty()}">Download data</button>
+        </div>
+    </div>
+
+    <p class="empty" th:if="${rows.size() == limit}">Showing the <span th:text="${limit}"></span> most frequent.</p>
+    <th:block th:replace="~{fragments/metrics-tables :: errors(${rows})}"></th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
+<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
+
+</body>
+</html>

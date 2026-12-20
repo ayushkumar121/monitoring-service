@@ -265,15 +265,30 @@ time-range-input label {
     color: #777;
 }
 
-.query {
+.query, .error {
     max-width: 420px;
 }
 
-.query a {
+.query a, .error a, .error small {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.error-message {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.stack-trace {
+    max-height: 500px;
+    padding: 0.75rem;
+    overflow: auto;
+    border-radius: 6px;
+    background: #f6f6f6;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
 .sql {

@@ -47,6 +47,7 @@ class MetricsReporter implements Runnable {
             }
         }
         LatencyRegistry.disable();
+        ErrorMetrics.disable();
     }
 
     synchronized void report() {
@@ -108,6 +109,15 @@ class MetricsReporter implements Runnable {
                         + ",\"errors\":" + e.getValue().errors()
                         + "," + latency(e.getValue()) + "}")
                 .collect(Collectors.joining(","));
+        String errors = ErrorMetrics.drain().stream()
+                .map(e -> "{\"fingerprint\":" + ServerClient.quote(e.fingerprint())
+                        + ",\"type\":" + ServerClient.quote(e.type())
+                        + ",\"location\":" + ServerClient.quote(e.location())
+                        + ",\"message\":" + (e.message() == null ? null : ServerClient.quote(e.message()))
+                        + ",\"stackTrace\":" + ServerClient.quote(e.stackTrace())
+                        + ",\"count\":" + e.count()
+                        + ",\"lastSeen\":" + e.lastSeen() + "}")
+                .collect(Collectors.joining(","));
         JvmMetrics.Sample jvm = jvmMetrics.sample();
 
         return "{\"service\":" + ServerClient.quote(config.app())
@@ -115,6 +125,7 @@ class MetricsReporter implements Runnable {
                 + ",\"windowStart\":" + start
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"
+                + ",\"errors\":[" + errors + "]"
                 + ",\"jvm\":{\"heapUsed\":" + jvm.heapUsed()
                 + ",\"heapMax\":" + jvm.heapMax()
                 + ",\"nonHeapUsed\":" + jvm.nonHeapUsed()

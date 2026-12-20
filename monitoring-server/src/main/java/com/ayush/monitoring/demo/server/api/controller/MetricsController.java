@@ -1,5 +1,6 @@
 package com.ayush.monitoring.demo.server.api.controller;
 
+import com.ayush.monitoring.demo.server.metrics.ErrorRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.MetricsBatch;
 import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
@@ -23,6 +24,7 @@ public class MetricsController {
     private final JdbcClient jdbc;
     private final MetricsRepository metrics;
     private final QueryMetricsRepository queryMetrics;
+    private final ErrorRepository errors;
     private final JvmMetricsRepository jvmMetrics;
 
     @PostMapping
@@ -42,6 +44,7 @@ public class MetricsController {
         // If one of these fails, the agent resends the batch and rows already saved are skipped.
         metrics.save(serviceId, batch);
         queryMetrics.save(serviceId, batch);
+        errors.save(serviceId, batch);
         jvmMetrics.save(serviceId, batch);
     }
 }

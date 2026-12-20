@@ -66,5 +66,31 @@
     <p class="empty" th:if="${queries.isEmpty()}">No MySQL queries recorded in this period.</p>
 </th:block>
 
+<th:block th:fragment="errors(errors)">
+    <table th:unless="${errors.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Error</th>
+            <th>Where</th>
+            <th>Count</th>
+            <th>Last seen</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${errors}">
+            <td class="error">
+                <a data-panel th:title="${e.type}" th:text="${e.shortType}"
+                   th:href="@{/dashboard/services/{id}/errors/{errorId}(id=${service.id},errorId=${e.id})} + '?' + ${range.query}"></a>
+                <small class="empty" th:if="${e.message}" th:title="${e.message}" th:text="${e.message}"></small>
+            </td>
+            <td th:text="${e.location}"></td>
+            <td th:text="${e.occurrences}"></td>
+            <td th:text="${#temporals.format(e.lastSeen, 'd MMM yyyy, HH:mm')}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${errors.isEmpty()}">No unhandled exceptions recorded in this period.</p>
+</th:block>
+
 </body>
 </html>

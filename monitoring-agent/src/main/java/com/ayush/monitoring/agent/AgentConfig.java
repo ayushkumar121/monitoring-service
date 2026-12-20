@@ -3,7 +3,13 @@ package com.ayush.monitoring.agent;
 import java.util.HashMap;
 import java.util.Map;
 
-record AgentConfig(String server, String app, String key) {
+/**
+ * Agent arguments, e.g. {@code server=http://localhost:8080,app=demo}.
+ *
+ * @param errorMessages whether to send exception messages, which may contain customer data.
+ *                      Turn off with {@code error-messages=false}
+ */
+record AgentConfig(String server, String app, String key, boolean errorMessages) {
 
     static AgentConfig parse(String args, String envKey) {
         Map<String, String> values = new HashMap<>();
@@ -19,7 +25,8 @@ record AgentConfig(String server, String app, String key) {
         String key = required(values.getOrDefault("key", envKey),
                 "missing API key, set MONITORING_API_KEY or the 'key' argument");
 
-        return new AgentConfig(server.replaceAll("/+$", ""), app, key);
+        return new AgentConfig(server.replaceAll("/+$", ""), app, key,
+                !"false".equalsIgnoreCase(values.get("error-messages")));
     }
 
     private static String required(String value, String message) {

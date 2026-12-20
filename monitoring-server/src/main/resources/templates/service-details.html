@@ -36,6 +36,12 @@
     </div>
     <th:block th:replace="~{fragments/metrics-tables :: queries(${queries})}"></th:block>
 
+    <div class="section-header">
+        <h2>Top errors</h2>
+        <a class="button" th:href="@{/dashboard/services/{id}/errors(id=${service.id})} + '?' + ${range.query}">Show all</a>
+    </div>
+    <th:block th:replace="~{fragments/metrics-tables :: errors(${errors})}"></th:block>
+
     <section th:if="${hasJvm}" th:attr="data-points=${jvmPoints}, data-name=${service.fullName + ' jvm'}">
         <div class="section-header">
             <h2>JVM</h2>

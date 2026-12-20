@@ -37,5 +37,11 @@ class DispatchAdvice {
                 request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
                 thrown == null ? response.getStatus() : 500,
                 System.nanoTime() - start);
+        if (thrown != null) {
+            ErrorMetrics.recordRequest(
+                    request.getMethod(),
+                    request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
+                    thrown);
+        }
     }
 }

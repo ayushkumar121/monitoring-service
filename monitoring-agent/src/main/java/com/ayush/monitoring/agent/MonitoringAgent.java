@@ -9,6 +9,8 @@ public class MonitoringAgent {
             AgentConfig config = AgentConfig.parse(args, System.getenv("MONITORING_API_KEY"));
             log("loaded for app '" + config.app() + "', server " + config.server());
 
+            ErrorMetrics.setIncludeMessages(config.errorMessages());
+            ErrorMetrics.watchThreads();
             Instrumentations.install(inst);
 
             ServerClient client = new ServerClient(config);

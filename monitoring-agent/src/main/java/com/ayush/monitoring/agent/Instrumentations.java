@@ -26,6 +26,7 @@ class Instrumentations {
                 .with(new Listener());
         builder = SpringMvcInstrumentation.addTo(builder);
         builder = MySqlInstrumentation.addTo(builder);
+        builder = BackgroundErrorInstrumentation.addTo(builder);
         builder.installOn(inst);
     }
 

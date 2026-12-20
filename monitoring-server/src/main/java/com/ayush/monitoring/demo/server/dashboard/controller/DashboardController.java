@@ -2,6 +2,8 @@ package com.ayush.monitoring.demo.server.dashboard.controller;
 
 import com.ayush.monitoring.demo.server.dashboard.repository.ServiceView;
 import com.ayush.monitoring.demo.server.dashboard.repository.ServiceViewRepository;
+import com.ayush.monitoring.demo.server.metrics.ErrorDetails;
+import com.ayush.monitoring.demo.server.metrics.ErrorRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmPoint;
 import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
@@ -28,7 +30,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DashboardController {
 
-    /** How many endpoints and queries the service page shows. */
+    /** How many endpoints, queries and errors the service page shows. */
     private static final int TOP = 5;
 
     /** The most that the pages listing all of them show. Agents also stop at 1,000 of each at a time. */
@@ -37,6 +39,7 @@ public class DashboardController {
     private final ServiceViewRepository services;
     private final MetricsRepository metrics;
     private final QueryMetricsRepository queryMetrics;
+    private final ErrorRepository errors;
     private final JvmMetricsRepository jvmMetrics;
     private final JsonMapper json;
 
@@ -72,6 +75,7 @@ public class DashboardController {
         List<JvmPoint> jvm = jvmMetrics.findPoints(id, range);
         model.addAttribute("endpoints", metrics.findSummaries(id, range, TOP));
         model.addAttribute("queries", queryMetrics.findSummaries(id, range, TOP));
+        model.addAttribute("errors", errors.findSummaries(id, range, TOP));
         model.addAttribute("hasJvm", jvm.stream().anyMatch(p -> p.heapUsedMb() != null));
         model.addAttribute("jvmPoints", json.writeValueAsString(jvm));
         return "service-details";
@@ -95,6 +99,16 @@ public class DashboardController {
         model.addAttribute("service", findService(id, principal));
         addRows(model, queryMetrics.findSummaries(id, range, ALL));
         return "queries";
+    }
+
+    @GetMapping("/services/{id}/errors")
+    public String getErrors(@PathVariable("id") long id,
+                            @ModelAttribute(name = "range", binding = false) TimeRange range,
+                            Principal principal,
+                            Model model) {
+        model.addAttribute("service", findService(id, principal));
+        addRows(model, errors.findSummaries(id, range, ALL));
+        return "errors";
     }
 
     /** A full page, or just its charts when opened in the side panel. */
@@ -126,6 +140,22 @@ public class DashboardController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         model.addAttribute("points", json.writeValueAsString(queryMetrics.findPoints(queryId, range)));
         return inPanel ? "query-details :: panel" : "query-details";
+    }
+
+    /** A full page, or just its details when opened in the side panel. */
+    @GetMapping("/services/{id}/errors/{errorId}")
+    public String getError(@PathVariable("id") long id,
+                           @PathVariable("errorId") long errorId,
+                           @RequestHeader(name = "X-Panel", defaultValue = "false") boolean inPanel,
+                           @ModelAttribute(name = "range", binding = false) TimeRange range,
+                           Principal principal,
+                           Model model) {
+        model.addAttribute("service", findService(id, principal));
+        ErrorDetails error = errors.find(id, errorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("error", error);
+        model.addAttribute("points", json.writeValueAsString(errors.findPoints(errorId, range)));
+        return inPanel ? "error-details :: panel" : "error-details";
     }
 
     private void addRows(Model model, List<?> rows) {
