@@ -1,0 +1,6 @@
+spring:
+  port: 8081
+  datasource:
+    url: ${MONITORING_DEMO_DB_URL}
+    username: ${MONITORING_DEMO_DB_USER}
+    password: ${MONITORING_DEMO_DB_PASSWORD}

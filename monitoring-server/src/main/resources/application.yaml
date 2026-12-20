@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: ${MONITORING_DB_URL}
+    username: ${MONITORING_DB_USER}
+    password: ${MONITORING_DB_PASSWORD}
