@@ -36,7 +36,7 @@ public record MetricsBatch(String service, String instance, long windowStart,
         }
     }
 
-    /** @param message null if there is none, or if the agent doesn't send messages */
+    /** @param message null if there is none */
     public record Error(String fingerprint, String type, String location, String message, String stackTrace,
                         long count, long lastSeen) {
 

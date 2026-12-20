@@ -70,8 +70,8 @@ public class DashboardController {
     }
 
     @GetMapping
-    public String getHome() {
-        return "redirect:/dashboard/services";
+    public String getHome(@ModelAttribute("serviceAccount") boolean serviceAccount) {
+        return "redirect:/dashboard/" + (serviceAccount ? "admin/users" : "services");
     }
 
     @GetMapping("/services")

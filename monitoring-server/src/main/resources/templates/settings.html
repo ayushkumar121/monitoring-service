@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('SETTINGS')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('settings')}"></nav>
+
+<main>
+    <h1>SETTINGS</h1>
+
+    <section>
+        <h2>Account</h2>
+        <p>Logged in as <span th:text="${email}"></span></p>
+        <form method="post" th:action="@{/logout}">
+            <button type="submit">Log out</button>
+        </form>
+    </section>
+
+    <section th:unless="${serviceAccount}">
+        <h2>Password</h2>
+        <p class="empty">Changing it logs you out on your other devices.</p>
+
+        <p class="notice" role="status" th:if="${saved}">Password changed.</p>
+        <p class="notice problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+
+        <form class="settings" method="post" th:action="@{/dashboard/settings}">
+            <!-- Tells password managers which login to update -->
+            <input type="text" name="username" autocomplete="username" th:value="${email}" hidden>
+
+            <label for="current">Current password</label>
+            <input type="password" id="current" name="current" autocomplete="current-password" required>
+
+            <label for="password">New password <small class="empty">At least <span th:text="${minLength}"></span> characters</small></label>
+            <input type="password" id="password" name="password" autocomplete="new-password" th:minlength="${minLength}" required>
+
+            <label for="repeated">Repeat new password</label>
+            <input type="password" id="repeated" name="repeated" autocomplete="new-password" required>
+
+            <button type="submit">Change password</button>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

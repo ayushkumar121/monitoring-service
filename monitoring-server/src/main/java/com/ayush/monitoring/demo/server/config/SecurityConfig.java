@@ -20,6 +20,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 public class SecurityConfig {
+
+    /** The role that can manage users and namespaces. */
+    static final String SERVICE_ACCOUNT = "SERVICE_ACCOUNT";
+
     @Bean
     @Order(1)
     SecurityFilterChain api(HttpSecurity http, JdbcClient jdbc) throws Exception {
@@ -39,6 +43,7 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/", "/css/**", "/js/**", "/error").permitAll()
+                        .requestMatchers("/dashboard/admin/**").hasRole(SERVICE_ACCOUNT)
                         .requestMatchers("/dashboard/**").authenticated()
                         .anyRequest().denyAll())
                 .formLogin(f -> f.defaultSuccessUrl("/dashboard"))
@@ -47,11 +52,11 @@ public class SecurityConfig {
 
     @Bean
     UserDetailsService users(JdbcClient jdbc) {
-        return email -> jdbc.sql("SELECT email, hashed_password FROM users WHERE email = ?")
+        return email -> jdbc.sql("SELECT email, hashed_password, service_account FROM users WHERE email = ?")
                 .param(email)
                 .query((rs, n) -> User.withUsername(rs.getString("email"))
                         .password(rs.getString("hashed_password"))
-                        .roles("USER")
+                        .roles(rs.getBoolean("service_account") ? SERVICE_ACCOUNT : "USER")
                         .build())
                 .optional()
                 .orElseThrow(() -> new UsernameNotFoundException(email));

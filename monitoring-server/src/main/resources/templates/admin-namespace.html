@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${namespace.name})}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('namespaces')}"></nav>
+
+<main>
+    <div class="page-header">
+        <div class="title">
+            <a class="icon-button" th:href="@{/dashboard/admin/namespaces}" aria-label="All namespaces" title="All namespaces">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 19-7-7 7-7"/>
+                    <path d="M19 12H5"/>
+                </svg>
+            </a>
+            <h1><span class="namespace" th:text="${namespace.name + '/'}"></span>Members</h1>
+        </div>
+        <form method="post" th:action="@{/dashboard/admin/namespaces/{id}/delete(id=${namespace.id})}"
+              onsubmit="return confirm('Delete this namespace and its API keys?')">
+            <button type="submit" th:disabled="${namespace.services > 0}"
+                    th:title="${namespace.services > 0 ? 'It still has services' : null}">Delete namespace</button>
+        </form>
+    </div>
+
+    <p class="empty">Members see the namespace's services. Admins also manage its API keys and service settings.</p>
+
+    <form class="inline-form" method="post" th:unless="${others.isEmpty()}"
+          th:action="@{/dashboard/admin/namespaces/{id}/members(id=${namespace.id})}">
+        <label>
+            User
+            <select name="userId" required>
+                <option th:each="u : ${others}" th:value="${u.id}" th:text="${u.name + ' (' + u.email + ')'}"></option>
+            </select>
+        </label>
+        <label>
+            Role
+            <select name="role" required>
+                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r.name() == 'MEMBER'}"></option>
+            </select>
+        </label>
+        <button type="submit">Add</button>
+    </form>
+
+    <table th:unless="${members.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${members}">
+            <td th:text="${m.name}"></td>
+            <td th:text="${m.email}"></td>
+            <td>
+                <form method="post" th:action="@{/dashboard/admin/namespaces/{id}/members(id=${namespace.id})}">
+                    <input type="hidden" name="userId" th:value="${m.userId}">
+                    <select name="role" th:aria-label="${'Role of ' + m.name}" onchange="this.form.submit()">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r.name() == m.role}"></option>
+                    </select>
+                </form>
+            </td>
+            <td>
+                <form class="actions" method="post"
+                      th:action="@{/dashboard/admin/namespaces/{id}/members/{userId}/remove(id=${namespace.id},userId=${m.userId})}"
+                      onsubmit="return confirm('Remove this user from the namespace?')">
+                    <button type="submit">Remove</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${members.isEmpty()}">No members yet.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

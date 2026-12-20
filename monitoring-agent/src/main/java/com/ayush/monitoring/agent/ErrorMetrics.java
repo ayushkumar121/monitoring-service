@@ -23,11 +23,10 @@ public final class ErrorMetrics {
 
     private static final Map<String, Group> GROUPS = new HashMap<>();
     private static volatile boolean enabled = true;
-    private static volatile boolean includeMessages = true;
 
     private ErrorMetrics() {}
 
-    /** @param message null if there is none, or if messages are turned off */
+    /** @param message null if there is none */
     record Snapshot(String fingerprint, String type, String location, String message, String stackTrace,
                     long count, long lastSeen) {}
 
@@ -60,10 +59,6 @@ public final class ErrorMetrics {
         });
     }
 
-    static void setIncludeMessages(boolean include) {
-        includeMessages = include;
-    }
-
     static void disable() {
         enabled = false;
     }
@@ -85,8 +80,8 @@ public final class ErrorMetrics {
                             key -> new Group("(other errors)", "(various)", null, ""));
                 } else {
                     group = new Group(type, place,
-                            includeMessages ? shorten(StackTraces.message(cause), MAX_MESSAGE_LENGTH) : null,
-                            StackTraces.format(cause, includeMessages));
+                            shorten(StackTraces.message(cause), MAX_MESSAGE_LENGTH),
+                            StackTraces.format(cause));
                     GROUPS.put(fingerprint, group);
                 }
             }

@@ -4,7 +4,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
-/** Turns exceptions into text, like printStackTrace but limited in size and optionally without messages. */
+/** Turns exceptions into text, like printStackTrace but limited in size. */
 final class StackTraces {
 
     static final int MAX_LENGTH = 10_000;
@@ -13,13 +13,13 @@ final class StackTraces {
 
     private StackTraces() {}
 
-    static String format(Throwable error, boolean includeMessages) {
+    static String format(Throwable error) {
         StringBuilder out = new StringBuilder();
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         StackTraceElement[] outer = {};
         for (Throwable t = error; t != null && seen.add(t) && out.length() < MAX_LENGTH; t = t.getCause()) {
             out.append(t == error ? "" : "Caused by: ").append(t.getClass().getName());
-            String message = includeMessages ? message(t) : null;
+            String message = message(t);
             if (message != null) {
                 out.append(": ").append(message);
             }

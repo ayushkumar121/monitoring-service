@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('NAMESPACES')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('namespaces')}"></nav>
+
+<main>
+    <h1>NAMESPACES</h1>
+
+    <p class="notice problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+
+    <form class="inline-form" method="post" th:action="@{/dashboard/admin/namespaces}">
+        <label>
+            Name
+            <input type="text" name="name" maxlength="100" placeholder="e.g. payments" required>
+        </label>
+        <button type="submit">Create namespace</button>
+    </form>
+
+    <table th:unless="${namespaces.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Members</th>
+            <th>Services</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="n : ${namespaces}">
+            <td><a th:href="@{/dashboard/admin/namespaces/{id}(id=${n.id})}" th:text="${n.name}"></a></td>
+            <td th:text="${n.members}"></td>
+            <td th:text="${n.services}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${namespaces.isEmpty()}">No namespaces yet.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

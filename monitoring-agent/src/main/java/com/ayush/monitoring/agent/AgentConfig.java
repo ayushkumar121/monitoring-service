@@ -6,12 +6,10 @@ import java.util.Map;
 /**
  * Agent arguments, e.g. {@code server=http://localhost:8080,app=demo}.
  *
- * @param errorMessages whether to send exception messages, which may contain customer data.
- *                      Turn off with {@code error-messages=false}
- * @param clientIp      how to find client addresses. Set with {@code trusted-proxies=203.0.113.7;198.51.100.0/24}
- *                      and {@code ip-addresses=shortened}
+ * @param clientIp how to find client addresses. Set with {@code trusted-proxies=203.0.113.7;198.51.100.0/24}
+ *                 and {@code ip-addresses=shortened}
  */
-record AgentConfig(String server, String app, String key, boolean errorMessages, ClientIp clientIp) {
+record AgentConfig(String server, String app, String key, ClientIp clientIp) {
 
     static AgentConfig parse(String args, String envKey) {
         Map<String, String> values = new HashMap<>();
@@ -28,7 +26,6 @@ record AgentConfig(String server, String app, String key, boolean errorMessages,
                 "missing API key, set MONITORING_API_KEY or the 'key' argument");
 
         return new AgentConfig(server.replaceAll("/+$", ""), app, key,
-                !"false".equalsIgnoreCase(values.get("error-messages")),
                 new ClientIp(values.get("trusted-proxies"), "shortened".equalsIgnoreCase(values.get("ip-addresses"))));
     }
 

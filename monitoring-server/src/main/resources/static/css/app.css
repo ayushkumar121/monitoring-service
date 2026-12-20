@@ -37,7 +37,7 @@ main {
     font-size: 1.1rem;
 }
 
-.sidebar a, .sidebar .disabled {
+.sidebar a {
     display: flex;
     gap: 0.75rem;
     align-items: center;
@@ -45,6 +45,10 @@ main {
     border-radius: 6px;
     color: #555;
     text-decoration: none;
+}
+
+.sidebar .bottom {
+    margin-top: auto;
 }
 
 .sidebar a:hover {
@@ -55,10 +59,6 @@ main {
     background: #e8f1fc;
     color: #1757ac;
     font-weight: 600;
-}
-
-.sidebar .disabled {
-    color: #757575;
 }
 
 .sidebar svg, .icon-button svg {
@@ -163,7 +163,7 @@ dd {
     margin-top: 0.25rem;
 }
 
-.settings input {
+.settings input[type="number"] {
     width: 6rem;
 }
 
@@ -211,6 +211,18 @@ select {
     border: 1px solid #cfe3cf;
     border-radius: 6px;
     background: #f3faf3;
+}
+
+.notice.problem {
+    border-color: #f0c4c4;
+    background: #fdeaea;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
 }
 
 .notice p {

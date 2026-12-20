@@ -9,7 +9,10 @@ spring:
     password: ${MONITORING_DB_PASSWORD}
   session:
     jdbc:
-      initialize-schema: never # Flyway creates the tables
+      initialize-schema: never
 monitoring:
+  service-account:
+    email: ${MONITORING_SERVICE_ACCOUNT_EMAIL:}
+    password: ${MONITORING_SERVICE_ACCOUNT_PASSWORD:}
   traffic:
     country-database: ${MONITORING_COUNTRY_DB:} # Path of GeoLite2-Country.mmdb. Without it, countries are unknown

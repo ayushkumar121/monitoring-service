@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('USERS')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('users')}"></nav>
+
+<main>
+    <h1>USERS</h1>
+
+    <div class="notice" role="status" th:if="${newPassword}">
+        <p>Password for <span th:text="${passwordEmail}"></span>. Copy it now, it won't be shown again.</p>
+        <code th:text="${newPassword}"></code>
+    </div>
+    <p class="notice problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+
+    <form class="inline-form" method="post" th:action="@{/dashboard/admin/users}">
+        <label>
+            Name
+            <input type="text" name="name" maxlength="100" required>
+        </label>
+        <label>
+            Email
+            <input type="email" name="email" maxlength="255" required>
+        </label>
+        <button type="submit">Create user</button>
+    </form>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Namespaces</th>
+            <th>Created</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="u : ${users}">
+            <td th:text="${u.name}"></td>
+            <td th:text="${u.email}"></td>
+            <td>
+                <div th:each="m : ${u.memberships}">
+                    <a th:href="@{/dashboard/admin/namespaces/{id}(id=${m.namespaceId})}" th:text="${m.namespace}"></a>
+                    <small class="empty" th:text="${m.role}"></small>
+                </div>
+                <span class="empty" th:if="${u.memberships.isEmpty()}">None</span>
+            </td>
+            <td th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}"></td>
+            <td>
+                <div class="actions" th:unless="${u.serviceAccount}">
+                    <form method="post" th:action="@{/dashboard/admin/users/{id}/password(id=${u.id})}"
+                          onsubmit="return confirm('Give this user a new password? They will be logged out.')">
+                        <button type="submit">Reset password</button>
+                    </form>
+                    <form method="post" th:action="@{/dashboard/admin/users/{id}/delete(id=${u.id})}"
+                          onsubmit="return confirm('Delete this user? They will be logged out.')">
+                        <button type="submit">Delete</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>
