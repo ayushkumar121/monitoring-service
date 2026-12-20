@@ -6,52 +6,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · Monitoring'">Monitoring</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/sidebar.js}"></script>
 </head>
 
 <body>
 
 <!-- Icons are from Lucide (https://lucide.dev), ISC License -->
 <nav th:fragment="sidebar(active)" class="sidebar" aria-label="Main">
-    <strong>Monitoring</strong>
-    <a th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'services' ? 'page' : null}">
+    <div class="sidebar-header">
+        <strong>Monitoring</strong>
+        <button type="button" id="sidebar-toggle" class="icon-button" aria-label="Sidebar" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                <path d="M9 3v18"/>
+            </svg>
+        </button>
+    </div>
+    <a title="SERVICES" th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'services' ? 'page' : null}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
             <line x1="6" x2="6.01" y1="6" y2="6"/>
             <line x1="6" x2="6.01" y1="18" y2="18"/>
         </svg>
-        SERVICES
+        <span>SERVICES</span>
     </a>
-    <a th:href="@{/dashboard/api-keys}" th:attrappend="aria-current=${active == 'keys' ? 'page' : null}">
+    <a title="KEYS" th:href="@{/dashboard/api-keys}" th:attrappend="aria-current=${active == 'keys' ? 'page' : null}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/>
             <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
         </svg>
-        KEYS
+        <span>KEYS</span>
     </a>
     <th:block th:if="${serviceAccount}">
-    <a th:href="@{/dashboard/admin/users}" th:attrappend="aria-current=${active == 'users' ? 'page' : null}">
+    <a title="USERS" th:href="@{/dashboard/admin/users}" th:attrappend="aria-current=${active == 'users' ? 'page' : null}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
             <path d="M16 3.128a4 4 0 0 1 0 7.744"/>
             <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
             <circle cx="9" cy="7" r="4"/>
         </svg>
-        USERS
+        <span>USERS</span>
     </a>
-    <a th:href="@{/dashboard/admin/namespaces}" th:attrappend="aria-current=${active == 'namespaces' ? 'page' : null}">
+    <a title="NAMESPACES" th:href="@{/dashboard/admin/namespaces}" th:attrappend="aria-current=${active == 'namespaces' ? 'page' : null}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
         </svg>
-        NAMESPACES
+        <span>NAMESPACES</span>
     </a>
     </th:block>
-    <a class="bottom" th:href="@{/dashboard/settings}" th:attrappend="aria-current=${active == 'settings' ? 'page' : null}">
+    <a class="bottom" title="SETTINGS" th:href="@{/dashboard/settings}" th:attrappend="aria-current=${active == 'settings' ? 'page' : null}">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
             <circle cx="12" cy="12" r="3"/>
         </svg>
-        SETTINGS
+        <span>SETTINGS</span>
     </a>
 </nav>
 

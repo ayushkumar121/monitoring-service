@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error ' + ${status})}"></head>
+<body class="centered">
+
+<main>
+    <p class="error-status" th:text="${'Error ' + status}"></p>
+
+    <th:block th:switch="${status}">
+        <th:block th:case="404">
+            <h1>Page not found</h1>
+            <p>It doesn't exist, or you don't have access to it.</p>
+        </th:block>
+        <th:block th:case="403">
+            <h1>You can't do that</h1>
+            <p>You don't have access. If you were saving something, go back, refresh the page and try again.</p>
+        </th:block>
+        <th:block th:case="409">
+            <h1>That can't be done right now</h1>
+            <p>Something changed in the meantime. Go back, refresh the page and try again.</p>
+        </th:block>
+        <th:block th:case="*">
+            <h1>That request didn't work</h1>
+            <p>Something in it isn't valid. Go back, check what you entered and try again.</p>
+        </th:block>
+    </th:block>
+
+    <a class="button" th:href="@{/dashboard}">Go to dashboard</a>
+</main>
+
+</body>
+</html>

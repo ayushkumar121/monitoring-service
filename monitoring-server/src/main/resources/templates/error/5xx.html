@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error ' + ${status})}"></head>
+<body class="centered">
+
+<main>
+    <p class="error-status" th:text="${'Error ' + status}"></p>
+
+    <h1>Something went wrong</h1>
+    <p>This is a problem on the server, not with what you did. Try again in a moment.</p>
+    <p>If it keeps happening, check the server's log.</p>
+
+    <a class="button" th:href="@{/dashboard}">Go to dashboard</a>
+</main>
+
+</body>
+</html>

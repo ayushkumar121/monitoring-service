@@ -1,6 +1,6 @@
 body {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1100px);
+    grid-template-columns: 200px minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     gap: 0 2rem;
     min-height: 100vh;
@@ -32,9 +32,52 @@ main {
     background: #fafafa;
 }
 
-.sidebar strong {
-    padding: 0 0.75rem 1rem;
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    padding-left: 0.75rem;
+}
+
+.sidebar-header strong {
     font-size: 1.1rem;
+}
+
+.sidebar-header button {
+    border-color: transparent;
+    background: none;
+    color: #555;
+}
+
+/* Only icons. Narrow screens have no sidebar to collapse. */
+@media (min-width: 801px) {
+    .sidebar-collapsed body:not(.centered) {
+        grid-template-columns: 60px minmax(0, 1fr);
+    }
+
+    .sidebar-collapsed .sidebar-header {
+        justify-content: center;
+        padding-left: 0;
+    }
+
+    .sidebar-collapsed .sidebar-header strong {
+        display: none;
+    }
+
+    .sidebar-collapsed .sidebar a {
+        justify-content: center;
+        padding: 0.5rem 0;
+    }
+
+    /* Hidden from view, but still read out by screen readers. */
+    .sidebar-collapsed .sidebar a span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }
 
 .sidebar a {
@@ -90,9 +133,74 @@ main {
         border-bottom: 1px solid #ddd;
     }
 
-    .sidebar strong {
-        padding-bottom: 0;
+    .sidebar-header {
+        margin-bottom: 0;
     }
+
+    .sidebar-header button {
+        display: none;
+    }
+}
+
+a {
+    color: #1757ac;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #0d3c7a;
+}
+
+/* Pages without a sidebar: login and errors. */
+.centered {
+    display: grid;
+    grid-template-columns: minmax(0, 360px);
+    grid-template-rows: auto;
+    place-content: center;
+    padding: 1rem;
+    box-sizing: border-box;
+    background: #fafafa;
+}
+
+.centered main {
+    grid-column: auto;
+    padding: 2rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.centered h1 {
+    margin: 0 0 1.5rem;
+    font-size: 1.5rem;
+}
+
+.centered form, .centered label {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.centered form {
+    gap: 1.25rem;
+}
+
+.centered label {
+    color: #666;
+}
+
+.centered .notice {
+    padding: 0.75rem;
+}
+
+.centered button, .centered .button {
+    border-color: #1757ac;
+    background: #1757ac;
+    color: #fff;
+    font-weight: 600;
+}
+
+.centered button:hover:enabled, .centered .button:hover {
+    background: #12478d;
 }
 
 footer {
@@ -133,6 +241,11 @@ dd {
 }
 
 .empty {
+    color: #777;
+}
+
+.error-status {
+    margin-top: 0;
     color: #777;
 }
 
@@ -338,15 +451,69 @@ time-range-input label {
     white-space: nowrap;
 }
 
-.query, .error {
-    max-width: 420px;
+.operation, .error {
+    min-width: 220px;
+    max-width: 220px;
 }
 
-.query a, .error a, .error small {
+@media (min-width: 801px) {
+    /* With a max-width of 0, long text is cut off instead of making the column wider. */
+    .operation, .error {
+        width: 45%;
+        max-width: 0;
+    }
+}
+
+.operation a, .operation small, .error a, .error small {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.operation a {
+    color: #333;
+}
+
+.operation a:hover, .operation a[aria-current] {
+    color: #1757ac;
+}
+
+.operation small {
+    margin-top: 0.3rem;
+}
+
+/* Colored by what it does: read, create, change or delete. */
+.verb {
+    display: inline-block;
+    margin-right: 0.6rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    background: #f2f2f2;
+    color: #555;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.verb.get, .verb.select {
+    background: #e8f1fc;
+    color: #1757ac;
+}
+
+.verb.post, .verb.insert {
+    background: #e7f6ec;
+    color: #17663a;
+}
+
+.verb.put, .verb.patch, .verb.update, .verb.replace {
+    background: #fdf3dc;
+    color: #7d5200;
+}
+
+.verb.delete, .verb.drop, .verb.truncate {
+    background: #fdeaea;
+    color: #a32020;
 }
 
 .error-message {

@@ -42,11 +42,11 @@ public class SecurityConfig {
     SecurityFilterChain dashboard(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/", "/css/**", "/js/**", "/error").permitAll()
+                        .requestMatchers("/", "/login", "/css/**", "/js/**", "/error").permitAll()
                         .requestMatchers("/dashboard/admin/**").hasRole(SERVICE_ACCOUNT)
                         .requestMatchers("/dashboard/**").authenticated()
                         .anyRequest().denyAll())
-                .formLogin(f -> f.defaultSuccessUrl("/dashboard"))
+                .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/dashboard"))
                 .build();
     }
 

@@ -11,7 +11,7 @@
     <!-- The side panel shows only this part -->
     <section th:fragment="panel" th:attr="data-points=${points}, data-name=${service.fullName + ' ' + method + ' ' + route}">
         <div class="page-header">
-            <h2 class="endpoint"><span th:text="${method}"></span> <span th:text="${route}"></span></h2>
+            <h2 class="endpoint"><span th:replace="~{fragments/metrics-tables :: verb(${method})}"></span><span th:text="${route}"></span></h2>
             <div class="toolbar">
                 <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
                 <button th:replace="~{fragments/charts :: download(false)}"></button>
