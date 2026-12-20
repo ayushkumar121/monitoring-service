@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Services')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('services')}"></header>
+
+<main>
+    <h1>Services</h1>
+    <table th:unless="${services.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Service</th>
+            <th>Namespace</th>
+            <th>Registered</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${services}">
+            <td><a th:href="@{/dashboard/services/{id}(id=${s.id})}" th:text="${s.name}"></a></td>
+            <td th:text="${s.namespace}"></td>
+            <td th:text="${#temporals.format(s.registeredAt, 'd MMM yyyy, HH:mm')}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${services.isEmpty()}">
+        No services yet. Services appear here once an agent registers in one of your namespaces.
+    </p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

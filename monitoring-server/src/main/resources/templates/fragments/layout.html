@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Monitoring'">Monitoring</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<header th:fragment="header(active)">
+    <strong>Monitoring</strong>
+    <nav>
+        <a th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'services' ? 'page' : null}">Services</a>
+    </nav>
+</header>
+
+<footer th:fragment="footer">
+    <small>Monitoring Service</small>
+</footer>
+
+</body>
+</html>
