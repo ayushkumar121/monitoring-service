@@ -1,0 +1,39 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds both jars and publishes them as a GitHub release
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.18.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+
+      - name: Build
+        run: mvn -B -ntp clean package -pl monitoring-server,monitoring-agent -am
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "monitoring-server/target/monitoring-server-$VERSION.jar" \
+            "monitoring-agent/target/monitoring-agent-$VERSION.jar" \
+            --verify-tag --generate-notes
