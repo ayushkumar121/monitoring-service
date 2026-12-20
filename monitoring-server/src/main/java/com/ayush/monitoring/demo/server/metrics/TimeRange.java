@@ -49,6 +49,11 @@ public record TimeRange(Integer minutes, long from, long to, long stepMs) {
         return minutes != null ? "minutes=" + minutes : "from=" + from + "&to=" + to;
     }
 
+    /** The period of the same length just before this one. */
+    TimeRange previous() {
+        return new TimeRange(null, from - (to - from), from, stepMs);
+    }
+
     public double totalMinutes() {
         return (to - from) / 60_000.0;
     }

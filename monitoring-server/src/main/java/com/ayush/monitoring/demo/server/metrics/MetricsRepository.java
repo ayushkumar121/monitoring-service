@@ -46,6 +46,19 @@ public class MetricsRepository {
             GROUP BY step
             """.formatted(TOTALS);
 
+    private static final String SERVICE_TOTALS = """
+            SELECT %s
+            FROM endpoint_metrics
+            WHERE service_id = ? AND window_start >= ? AND window_start < ?
+            """.formatted(TOTALS);
+
+    private static final String SERVICE_POINTS = """
+            SELECT (window_start - ?) DIV ? AS step, %s
+            FROM endpoint_metrics
+            WHERE service_id = ? AND window_start >= ? AND window_start < ?
+            GROUP BY step
+            """.formatted(TOTALS);
+
     private final JdbcTemplate jdbc;
 
     @Transactional
@@ -77,6 +90,24 @@ public class MetricsRepository {
                     rs.getLong("max_micros") / 1_000.0,
                     100.0 * rs.getLong("errors") / requests);
         }, serviceId, range.from(), range.to(), limit);
+    }
+
+    /** All endpoints together. */
+    LatencyTotals findTotals(long serviceId, TimeRange range) {
+        return jdbc.queryForObject(SERVICE_TOTALS, (rs, rowNum) -> {
+            long requests = rs.getLong("requests");
+            return requests == 0
+                    ? new LatencyTotals(0, null, null)
+                    : new LatencyTotals(requests, LatencyBuckets.p95Ms(rs), 100.0 * rs.getLong("errors") / requests);
+        }, serviceId, range.from(), range.to());
+    }
+
+    /** All endpoints together. */
+    List<LatencyPoint> findPoints(long serviceId, TimeRange range) {
+        List<LatencyPoint> points = range.fill(LatencyPoint::empty);
+        jdbc.query(SERVICE_POINTS, LatencyPoint.fillInto(points, range),
+                range.from(), range.stepMs(), serviceId, range.from(), range.to());
+        return points;
     }
 
     public List<LatencyPoint> findPoints(long serviceId, String method, String route, TimeRange range) {

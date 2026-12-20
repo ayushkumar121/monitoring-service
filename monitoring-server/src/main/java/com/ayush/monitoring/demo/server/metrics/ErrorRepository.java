@@ -85,19 +85,39 @@ public class ErrorRepository {
                 serviceId, errorId).stream().findFirst();
     }
 
+    /** All errors of a service together. */
+    long count(long serviceId, TimeRange range) {
+        return jdbc.queryForObject("""
+                SELECT COALESCE(SUM(m.occurrences), 0)
+                FROM error_metrics m
+                JOIN errors e ON e.id = m.error_id
+                WHERE e.service_id = ? AND m.window_start >= ? AND m.window_start < ?
+                """, Long.class, serviceId, range.from(), range.to());
+    }
+
     public List<ErrorPoint> findPoints(long errorId, TimeRange range) {
+        return findPoints("e.id = ?", errorId, range);
+    }
+
+    /** All errors of a service together. */
+    List<ErrorPoint> findServicePoints(long serviceId, TimeRange range) {
+        return findPoints("e.service_id = ?", serviceId, range);
+    }
+
+    private List<ErrorPoint> findPoints(String condition, long id, TimeRange range) {
         List<ErrorPoint> points = range.fill(start -> new ErrorPoint(start, 0, 0));
         jdbc.query("""
-                SELECT (window_start - ?) DIV ? AS step, SUM(occurrences) AS occurrences
-                FROM error_metrics
-                WHERE error_id = ? AND window_start >= ? AND window_start < ?
+                SELECT (m.window_start - ?) DIV ? AS step, SUM(m.occurrences) AS occurrences
+                FROM error_metrics m
+                JOIN errors e ON e.id = m.error_id
+                WHERE %s AND m.window_start >= ? AND m.window_start < ?
                 GROUP BY step
-                """, rs -> {
+                """.formatted(condition), rs -> {
                     int step = rs.getInt("step");
                     long occurrences = rs.getLong("occurrences");
                     points.set(step, new ErrorPoint(points.get(step).startMs(), occurrences,
                             occurrences / range.minutesInStep(step)));
-                }, range.from(), range.stepMs(), errorId, range.from(), range.to());
+                }, range.from(), range.stepMs(), id, range.from(), range.to());
         return points;
     }
 

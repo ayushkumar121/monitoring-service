@@ -8,6 +8,16 @@
     <time-range-input th:if="${range.minutes == null}" th:attr="from=${range.from}, to=${range.to}"></time-range-input>
 </th:block>
 
+<!-- Use inside an element with data-points or data-rows. See download.js -->
+<button th:fragment="download(disabled)" type="button" class="icon-button" data-download
+        aria-label="Download data" title="Download data" th:disabled="${disabled}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 15V3"/>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <path d="m7 10 5 5 5-5"/>
+    </svg>
+</button>
+
 <!-- Use inside an element with data-points. See charts.js -->
 <th:block th:fragment="latency(countTitle)">
     <h3 th:text="${countTitle}"></h3>

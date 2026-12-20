@@ -12,7 +12,7 @@
         <h1>Errors</h1>
         <div class="toolbar">
             <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
-            <button type="button" data-download th:disabled="${rows.isEmpty()}">Download data</button>
+            <button th:replace="~{fragments/charts :: download(${rows.isEmpty()})}"></button>
         </div>
     </div>
 

@@ -24,6 +24,21 @@
         </div>
     </div>
 
+    <section class="cards" aria-label="Summary" th:attr="data-points=${summaryPoints}">
+        <div class="card" th:each="c : ${cards}">
+            <div class="card-label" th:text="${c.label}"></div>
+            <div class="card-value">
+                <span><strong th:text="${c.value}"></strong> <span class="empty" th:text="${c.unit}"></span></span>
+                <span class="badge" th:if="${c.change}" th:classappend="${c.tone}" th:text="${c.change}"
+                      title="Compared with the period just before this one"></span>
+            </div>
+            <div class="sparkline">
+                <canvas data-sparkline role="img"
+                        th:attr="data-series=${c.series + ':' + c.label}, data-unit=${' ' + c.unit}, data-color=${c.color}, aria-label=${c.label + ' over time'}"></canvas>
+            </div>
+        </div>
+    </section>
+
     <div class="section-header">
         <h2>Top endpoints</h2>
         <a class="button" th:href="@{/dashboard/services/{id}/endpoints(id=${service.id})} + '?' + ${range.query}">Show all</a>
@@ -45,7 +60,7 @@
     <section th:if="${hasJvm}" th:attr="data-points=${jvmPoints}, data-name=${service.fullName + ' jvm'}">
         <div class="section-header">
             <h2>JVM</h2>
-            <button type="button" data-download>Download data</button>
+            <button th:replace="~{fragments/charts :: download(false)}"></button>
         </div>
         <small class="empty">Average across running copies of the service</small>
         <div class="chart-grid">

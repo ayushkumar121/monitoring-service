@@ -150,9 +150,37 @@ dd {
     color: #777;
 }
 
-input, select, button {
+/* One size and style for all controls, instead of each browser's own. */
+input, select, button, .button, .icon-button {
+    box-sizing: border-box;
+    height: 2.25rem;
+    margin: 0;
+    padding: 0 0.6rem;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
     font: inherit;
-    padding: 0.4rem 0.6rem;
+}
+
+button, select {
+    cursor: pointer;
+}
+
+button:hover:enabled, .button:hover, .icon-button:hover {
+    background: #f6f6f6;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Safari ignores the height of a select unless its own arrow is turned off. */
+select {
+    appearance: none;
+    padding-right: 2rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.5rem center / 1rem;
 }
 
 .notice {
@@ -194,7 +222,7 @@ a[data-panel][aria-current] {
 
 .side-panel-close {
     position: absolute;
-    top: 1.5rem;
+    top: 1rem;
     right: 1.5rem;
     padding: 0 0.5rem;
     border: 0;
@@ -240,11 +268,8 @@ a[data-panel][aria-current] {
 
 /* The panel is narrow, so the toolbar gets a full row there. */
 .side-panel .toolbar {
+    justify-content: flex-start;
     width: 100%;
-}
-
-.side-panel .toolbar .refresh {
-    margin-right: auto;
 }
 
 .custom-range:not([hidden]) {
@@ -333,14 +358,10 @@ time-range-input label {
 
 .icon-button {
     display: flex;
-    padding: 0.4rem;
-    border: 1px solid #bbb;
-    border-radius: 4px;
-    color: #555;
-}
-
-.icon-button:hover {
-    background: #f6f6f6;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    padding: 0;
 }
 
 .namespace {
@@ -349,13 +370,71 @@ time-range-input label {
 }
 
 .button {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid #bbb;
-    border-radius: 4px;
-    color: inherit;
+    display: inline-flex;
+    align-items: center;
     text-decoration: none;
 }
 
-.button:hover {
-    background: #f6f6f6;
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.card {
+    min-width: 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+.card-label {
+    color: #666;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.card-value {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.4rem 0;
+}
+
+.card-value strong {
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+.sparkline {
+    position: relative;
+    height: 48px;
+}
+
+.badge {
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    background: #f2f2f2;
+    color: #555;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.badge.good {
+    background: #e7f6ec;
+    color: #17663a;
+}
+
+.badge.warning {
+    background: #fdf3dc;
+    color: #7d5200;
+}
+
+.badge.bad {
+    background: #fdeaea;
+    color: #a32020;
 }

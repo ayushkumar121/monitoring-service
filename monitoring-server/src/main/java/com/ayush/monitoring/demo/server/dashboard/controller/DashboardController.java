@@ -8,6 +8,7 @@ import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.JvmPoint;
 import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
+import com.ayush.monitoring.demo.server.metrics.SummaryService;
 import com.ayush.monitoring.demo.server.metrics.TimeRange;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,7 @@ public class DashboardController {
     private static final int ALL = 1_000;
 
     private final ServiceViewRepository services;
+    private final SummaryService summaries;
     private final MetricsRepository metrics;
     private final QueryMetricsRepository queryMetrics;
     private final ErrorRepository errors;
@@ -73,6 +75,8 @@ public class DashboardController {
                              Model model) {
         model.addAttribute("service", findService(id, principal));
         List<JvmPoint> jvm = jvmMetrics.findPoints(id, range);
+        model.addAttribute("cards", summaries.findCards(id, range));
+        model.addAttribute("summaryPoints", json.writeValueAsString(summaries.findPoints(id, range)));
         model.addAttribute("endpoints", metrics.findSummaries(id, range, TOP));
         model.addAttribute("queries", queryMetrics.findSummaries(id, range, TOP));
         model.addAttribute("errors", errors.findSummaries(id, range, TOP));

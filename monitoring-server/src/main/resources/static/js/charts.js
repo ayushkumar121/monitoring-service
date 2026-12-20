@@ -5,7 +5,7 @@
 //   </section>
 //
 // Each point has a startMs and any other values. A canvas picks which of them to show, and may set
-// data-max (the smallest top of the scale) and data-color. See download.js for saving the points as a file.
+// data-max (the smallest top of the scale), data-color, and data-sparkline for a small line without axes. See download.js for saving the points as a file.
 (() => {
     const COLORS = ['#257de0', '#f47230'];
     const AXIS_WIDTH = 72;
@@ -47,15 +47,16 @@
     function line(label, color, data) {
         return {
             label, data, borderColor: color, backgroundColor: color, borderWidth: 2,
-            // Show a dot only where a value has no neighbours, since no line would be drawn there.
-            pointRadius: ({dataIndex: i}) =>
-                data[i] != null && data[i - 1] == null && data[i + 1] == null ? 3 : 0,
+            spanGaps: true, // Joins points across times without data, such as latency with no requests.
+            // A single value can't make a line, so show it as a dot.
+            pointRadius: data.filter(value => value != null).length === 1 ? 3 : 0,
             pointHoverRadius: 4
         };
     }
 
     function draw(canvas, points, labels) {
-        const {series, unit = '', max, color} = canvas.dataset;
+        const {series, unit = '', max, color, sparkline} = canvas.dataset;
+        const small = sparkline !== undefined;
         const datasets = series.split(',').map((entry, i) => {
             const [key, label] = entry.split(':').map(part => part.trim());
             return line(label, color || COLORS[i], points.map(point => point[key]));
@@ -68,14 +69,16 @@
             options: {
                 animation: false,
                 maintainAspectRatio: false,
+                layout: {padding: small ? 3 : 0}, // Keeps the line and its dots from being cut off.
                 interaction: {mode: 'index', intersect: false},
                 plugins: {
                     legend: {
-                        display: datasets.length > 1, align: 'start',
+                        display: !small && datasets.length > 1, align: 'start',
                         labels: {usePointStyle: true, pointStyle: 'line', color: '#666'}
                     },
                     tooltip: {
                         usePointStyle: true,
+                        displayColors: !small, padding: small ? 4 : 6, titleMarginBottom: small ? 2 : 6,
                         callbacks: {
                             labelPointStyle: () => ({pointStyle: 'line', rotation: 0}),
                             label: item => ` ${format(item.parsed.y)}${unit}  ${item.dataset.label}`
@@ -83,10 +86,14 @@
                     }
                 },
                 scales: {
-                    x: {grid: {display: false}, ticks: {color: '#777', maxTicksLimit: 6, maxRotation: 0, autoSkipPadding: 16}},
+                    x: {display: !small, grid: {display: false}, ticks: {
+                        color: '#777', maxRotation: 0, autoSkipPadding: 16,
+                        maxTicksLimit: labels[0].length > 10 ? 3 : 6 // Labels with a date and time are long.
+                    }},
                     y: {
+                        display: !small,
                         beginAtZero: true, suggestedMax: max ? Number(max) : undefined,
-                        afterFit: axis => axis.width = AXIS_WIDTH, // Lines up the time axes of all charts.
+                        afterFit: axis => axis.width = small ? 0 : AXIS_WIDTH, // Lines up the time axes of all charts.
                         border: {display: false}, grid: {color: '#eee'},
                         ticks: {color: '#777', maxTicksLimit: 5, callback: value => format(value) + unit}
                     }

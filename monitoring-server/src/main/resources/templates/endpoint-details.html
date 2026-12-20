@@ -14,7 +14,7 @@
             <h2 class="endpoint"><span th:text="${method}"></span> <span th:text="${route}"></span></h2>
             <div class="toolbar">
                 <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
-                <button type="button" data-download>Download data</button>
+                <button th:replace="~{fragments/charts :: download(false)}"></button>
             </div>
         </div>
         <th:block th:replace="~{fragments/charts :: latency('Requests per minute')}"></th:block>
