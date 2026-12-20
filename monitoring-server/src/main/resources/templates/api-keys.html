@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('API keys')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('api-keys')}"></header>
+
+<main>
+    <h1>API keys</h1>
+
+    <div class="notice" th:if="${newKey}">
+        <p>Copy this key now. It won't be shown again.</p>
+        <code th:text="${newKey}"></code>
+    </div>
+
+    <p class="empty" th:if="${namespaces.isEmpty()}">
+        You need to be an admin of a namespace to manage its API keys.
+    </p>
+
+    <th:block th:unless="${namespaces.isEmpty()}">
+        <form class="inline-form" method="post" th:action="@{/dashboard/api-keys}">
+            <label>
+                Name
+                <input type="text" name="name" maxlength="100" placeholder="e.g. production" required>
+            </label>
+            <label>
+                Namespace
+                <select name="namespaceId" required>
+                    <option th:each="n : ${namespaces}" th:value="${n.id}" th:text="${n.name}"></option>
+                </select>
+            </label>
+            <button type="submit">Create key</button>
+        </form>
+
+        <table th:unless="${keys.isEmpty()}">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Namespace</th>
+                <th>Created</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="k : ${keys}">
+                <td th:text="${k.name}"></td>
+                <td th:text="${k.namespace}"></td>
+                <td th:text="${#temporals.format(k.createdAt, 'd MMM yyyy, HH:mm')}"></td>
+                <td th:text="${k.revoked} ? 'Revoked' : 'Active'"></td>
+                <td>
+                    <form method="post" th:unless="${k.revoked}"
+                          th:action="@{/dashboard/api-keys/{id}/revoke(id=${k.id})}"
+                          onsubmit="return confirm('Revoke this key? Agents using it will be rejected.')">
+                        <button type="submit">Revoke</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="empty" th:if="${keys.isEmpty()}">No API keys yet.</p>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- These need "service" and "range" in the model, and the side-panel fragment on the page -->
+
+<th:block th:fragment="endpoints(endpoints)">
+    <table th:unless="${endpoints.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Endpoint</th>
+            <th>Requests</th>
+            <th>Req/min</th>
+            <th>Avg (ms)</th>
+            <th>p95 (ms)</th>
+            <th>Max (ms)</th>
+            <th>Errors</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${endpoints}">
+            <td>
+                <a data-panel th:href="@{/dashboard/services/{id}/endpoint(id=${service.id},method=${e.method},route=${e.route})} + '&' + ${range.query}">
+                    <span th:text="${e.method}"></span> <span th:text="${e.route}"></span></a>
+            </td>
+            <td th:text="${e.requests}"></td>
+            <td th:text="${#numbers.formatDecimal(e.requestsPerMinute, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(e.avgMs, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(e.p95Ms, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(e.maxMs, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(e.errorPercent, 1, 1)} + '%'"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${endpoints.isEmpty()}">No requests recorded in this period.</p>
+</th:block>
+
+<th:block th:fragment="queries(queries)">
+    <table th:unless="${queries.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Query</th>
+            <th>Executions</th>
+            <th>Per min</th>
+            <th>Avg (ms)</th>
+            <th>p95 (ms)</th>
+            <th>Max (ms)</th>
+            <th>Errors</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="q : ${queries}">
+            <td class="query">
+                <a data-panel th:title="${q.sql}" th:text="${q.sql}"
+                   th:href="@{/dashboard/services/{id}/queries/{queryId}(id=${service.id},queryId=${q.id})} + '?' + ${range.query}"></a>
+            </td>
+            <td th:text="${q.executions}"></td>
+            <td th:text="${#numbers.formatDecimal(q.perMinute, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(q.avgMs, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(q.p95Ms, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(q.maxMs, 1, 1)}"></td>
+            <td th:text="${#numbers.formatDecimal(q.errorPercent, 1, 1)} + '%'"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${queries.isEmpty()}">No MySQL queries recorded in this period.</p>
+</th:block>
+
+</body>
+</html>

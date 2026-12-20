@@ -38,7 +38,7 @@ public class SecurityConfig {
     SecurityFilterChain dashboard(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/", "/css/**", "/error").permitAll()
+                        .requestMatchers("/", "/css/**", "/js/**", "/error").permitAll()
                         .requestMatchers("/dashboard/**").authenticated()
                         .anyRequest().denyAll())
                 .formLogin(f -> f.defaultSuccessUrl("/dashboard"))

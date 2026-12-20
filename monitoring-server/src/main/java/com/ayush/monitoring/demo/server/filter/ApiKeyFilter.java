@@ -1,5 +1,6 @@
 package com.ayush.monitoring.demo.server.filter;
 
+import com.ayush.monitoring.demo.server.utils.CryptoUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,10 +12,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -28,7 +25,7 @@ public class ApiKeyFilter extends OncePerRequestFilter {
         String key = req.getHeader("X-API-Key");
         if (key != null) {
             jdbc.sql("SELECT namespace_id FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL")
-                    .param(sha256(key))
+                    .param(CryptoUtils.sha256(key))
                     .query(Long.class)
                     .optional()
                     .ifPresent(namespaceId -> {
@@ -39,14 +36,5 @@ public class ApiKeyFilter extends OncePerRequestFilter {
                     });
         }
         chain.doFilter(req, res);
-    }
-
-    static String sha256(String value) {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Needs "range" in the model -->
+<th:block th:fragment="time-range">
+    <time-range-input th:if="${range.minutes != null}" th:attr="minutes=${range.minutes}"></time-range-input>
+    <time-range-input th:if="${range.minutes == null}" th:attr="from=${range.from}, to=${range.to}"></time-range-input>
+</th:block>
+
+<!-- Use inside an element with data-points. See charts.js -->
+<th:block th:fragment="latency(countTitle)">
+    <h3 th:text="${countTitle}"></h3>
+    <div class="chart"><canvas data-series="perMinute:Per minute" data-max="4" role="img" th:aria-label="${countTitle}"></canvas></div>
+
+    <h3>Response time</h3>
+    <div class="chart"><canvas data-series="avgMs:Average, p95Ms:p95" data-unit=" ms" role="img" aria-label="Average and p95 response time"></canvas></div>
+
+    <h3>Error rate</h3>
+    <div class="chart"><canvas data-series="errorPercent:Errors" data-unit="%" data-max="100" data-color="#ec4647" role="img" aria-label="Error rate"></canvas></div>
+</th:block>
+
+</body>
+</html>

@@ -9,12 +9,33 @@ public class MonitoringAgent {
             AgentConfig config = AgentConfig.parse(args, System.getenv("MONITORING_API_KEY"));
             log("loaded for app '" + config.app() + "', server " + config.server());
 
-            Thread thread = new Thread(new ServiceRegistrar(config), "monitoring-agent-register");
-            thread.setDaemon(true);
-            thread.start();
+            Instrumentations.install(inst);
+
+            ServerClient client = new ServerClient(config);
+            ServiceRegistrar registrar = new ServiceRegistrar(config, client);
+            MetricsReporter reporter = new MetricsReporter(config, client, registrar);
+            startDaemon(registrar, "monitoring-agent-register");
+            startDaemon(reporter, "monitoring-agent-metrics");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> flush(reporter)));
         } catch (Throwable t) {
             log("disabled: " + t.getMessage());
         }
+    }
+
+    /** Sends the last few seconds of metrics, without holding up shutdown for more than 2 seconds. */
+    private static void flush(MetricsReporter reporter) {
+        try {
+            startDaemon(reporter::report, "monitoring-agent-flush").join(2_000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static Thread startDaemon(Runnable task, String name) {
+        Thread thread = new Thread(task, name);
+        thread.setDaemon(true);
+        thread.start();
+        return thread;
     }
 
     static void log(String message) {

@@ -68,3 +68,193 @@ dd {
 .empty {
     color: #777;
 }
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+    margin-bottom: 2rem;
+}
+
+.inline-form label {
+    display: grid;
+    gap: 0.25rem;
+    color: #777;
+}
+
+input, select, button {
+    font: inherit;
+    padding: 0.4rem 0.6rem;
+}
+
+.notice {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border: 1px solid #cfe3cf;
+    border-radius: 6px;
+    background: #f3faf3;
+}
+
+.notice p {
+    margin-top: 0;
+}
+
+.notice code {
+    overflow-wrap: anywhere;
+}
+
+a[data-panel][aria-current] {
+    font-weight: 600;
+}
+
+.side-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    box-sizing: border-box;
+    width: min(560px, 100vw);
+    padding: 1.5rem;
+    overflow-y: auto;
+    background: #fff;
+    border-left: 1px solid #ddd;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 8%);
+    outline: none;
+}
+
+.side-panel[aria-busy] #side-panel-content {
+    opacity: 0.5;
+}
+
+.side-panel-close {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    padding: 0 0.5rem;
+    border: 0;
+    background: none;
+    color: #777;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.endpoint {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.chart {
+    position: relative;
+    height: 180px;
+}
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 0 2rem;
+}
+
+.chart-grid > div {
+    min-width: 0;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* Lets the custom range go on its own row below the rest of the toolbar. */
+.toolbar time-range-input {
+    display: contents;
+}
+
+/* The panel is narrow, so the toolbar gets a full row there. */
+.side-panel .toolbar {
+    width: 100%;
+}
+
+.side-panel .toolbar .refresh {
+    margin-right: auto;
+}
+
+.custom-range:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: flex-end;
+    order: 1;
+    width: 100%;
+}
+
+.side-panel .custom-range {
+    justify-content: flex-start;
+}
+
+time-range-input label {
+    color: #777;
+}
+
+.query {
+    max-width: 420px;
+}
+
+.query a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sql {
+    padding: 0.75rem;
+    border-radius: 6px;
+    background: #f6f6f6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.page-header, .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+    margin: 1rem 0;
+}
+
+.page-header h1, .section-header h2 {
+    margin: 0;
+}
+
+.section-header {
+    margin-top: 2rem;
+}
+
+.side-panel .page-header {
+    margin-top: 0;
+}
+
+.side-panel .endpoint {
+    padding-right: 2rem;
+}
+
+.namespace {
+    color: #777;
+    font-weight: 400;
+}
+
+.button {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.button:hover {
+    background: #f6f6f6;
+}

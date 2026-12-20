@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${service.fullName})}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('services')}"></header>
+
+<main>
+    <p><a th:href="@{/dashboard/services}">&larr; All services</a></p>
+
+    <div class="page-header">
+        <div>
+            <h1><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></h1>
+            <small class="empty">Registered <span th:text="${#temporals.format(service.registeredAt, 'd MMM yyyy, HH:mm')}"></span></small>
+        </div>
+        <div class="toolbar">
+            <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
+        </div>
+    </div>
+
+    <div class="section-header">
+        <h2>Top endpoints</h2>
+        <a class="button" th:href="@{/dashboard/services/{id}/endpoints(id=${service.id})} + '?' + ${range.query}">Show all</a>
+    </div>
+    <th:block th:replace="~{fragments/metrics-tables :: endpoints(${endpoints})}"></th:block>
+
+    <div class="section-header">
+        <h2>Top database queries</h2>
+        <a class="button" th:href="@{/dashboard/services/{id}/queries(id=${service.id})} + '?' + ${range.query}">Show all</a>
+    </div>
+    <th:block th:replace="~{fragments/metrics-tables :: queries(${queries})}"></th:block>
+
+    <section th:if="${hasJvm}" th:attr="data-points=${jvmPoints}, data-name=${service.fullName + ' jvm'}">
+        <div class="section-header">
+            <h2>JVM</h2>
+            <button type="button" data-download>Download data</button>
+        </div>
+        <small class="empty">Average across running copies of the service</small>
+        <div class="chart-grid">
+            <div>
+                <h3>CPU</h3>
+                <div class="chart"><canvas data-series="cpuPercent:CPU" data-unit="%" data-max="100" role="img" aria-label="CPU use"></canvas></div>
+            </div>
+            <div>
+                <h3>Heap memory</h3>
+                <div class="chart"><canvas data-series="heapUsedMb:Used, heapMaxMb:Limit" data-unit=" MB" role="img" aria-label="Heap memory used and its limit"></canvas></div>
+            </div>
+            <div>
+                <h3>Garbage collection pauses per minute</h3>
+                <div class="chart"><canvas data-series="gcMillisPerMinute:Paused" data-unit=" ms" data-max="10" role="img" aria-label="Garbage collection pause time per minute"></canvas></div>
+            </div>
+            <div>
+                <h3>Threads</h3>
+                <div class="chart"><canvas data-series="threads:Threads" role="img" aria-label="Number of threads"></canvas></div>
+            </div>
+        </div>
+    </section>
+    <th:block th:unless="${hasJvm}">
+        <h2>JVM</h2>
+        <p class="empty">No JVM metrics recorded in this period.</p>
+    </th:block>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
+<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
+
+</body>
+</html>

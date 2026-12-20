@@ -14,12 +14,30 @@
     <strong>Monitoring</strong>
     <nav>
         <a th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'services' ? 'page' : null}">Services</a>
+        <a th:href="@{/dashboard/api-keys}" th:attrappend="aria-current=${active == 'api-keys' ? 'page' : null}">API keys</a>
     </nav>
 </header>
 
 <footer th:fragment="footer">
     <small>Monitoring Service</small>
 </footer>
+
+<!-- Add to a page that has links with data-panel -->
+<th:block th:fragment="side-panel">
+    <aside id="side-panel" class="side-panel" aria-label="Details" tabindex="-1" hidden>
+        <button type="button" id="side-panel-close" class="side-panel-close" aria-label="Close">&times;</button>
+        <div id="side-panel-content"></div>
+    </aside>
+    <script th:src="@{/js/panel.js}"></script>
+</th:block>
+
+<!-- Add to a page that has charts, a time-range-input or a download button -->
+<th:block th:fragment="chart-scripts">
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+    <script th:src="@{/js/charts.js}"></script>
+    <script th:src="@{/js/download.js}"></script>
+    <script th:src="@{/js/time-range-input.js}"></script>
+</th:block>
 
 </body>
 </html>
