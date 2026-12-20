@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('API keys')}"></head>
+<head th:replace="~{fragments/layout :: head('KEYS')}"></head>
 <body>
 
-<header th:replace="~{fragments/layout :: header('api-keys')}"></header>
+<nav th:replace="~{fragments/layout :: sidebar('keys')}"></nav>
 
 <main>
-    <h1>API keys</h1>
+    <h1>KEYS</h1>
 
     <div class="notice" th:if="${newKey}">
         <p>Copy this key now. It won't be shown again.</p>

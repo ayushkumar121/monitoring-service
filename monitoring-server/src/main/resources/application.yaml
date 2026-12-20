@@ -1,5 +1,12 @@
+server:
+  servlet:
+    session:
+      timeout: 12h
 spring:
   datasource:
     url: ${MONITORING_DB_URL}
     username: ${MONITORING_DB_USER}
     password: ${MONITORING_DB_PASSWORD}
+  session:
+    jdbc:
+      initialize-schema: never # Flyway creates the tables

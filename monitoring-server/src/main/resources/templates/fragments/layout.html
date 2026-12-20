@@ -10,13 +10,31 @@
 
 <body>
 
-<header th:fragment="header(active)">
+<!-- Icons are from Lucide (https://lucide.dev), ISC License -->
+<nav th:fragment="sidebar(active)" class="sidebar" aria-label="Main">
     <strong>Monitoring</strong>
-    <nav>
-        <a th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'services' ? 'page' : null}">Services</a>
-        <a th:href="@{/dashboard/api-keys}" th:attrappend="aria-current=${active == 'api-keys' ? 'page' : null}">API keys</a>
-    </nav>
-</header>
+    <a th:href="@{/dashboard/services}" th:attrappend="aria-current=${active == 'apm' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+        </svg>
+        APM
+    </a>
+    <a th:href="@{/dashboard/api-keys}" th:attrappend="aria-current=${active == 'keys' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/>
+            <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>
+        </svg>
+        KEYS
+    </a>
+    <!-- Make this a link once there is a settings page -->
+    <span class="disabled">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+            <circle cx="12" cy="12" r="3"/>
+        </svg>
+        SETTINGS <small>Soon</small>
+    </span>
+</nav>
 
 <footer th:fragment="footer">
     <small>Monitoring Service</small>

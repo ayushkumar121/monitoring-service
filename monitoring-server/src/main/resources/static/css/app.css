@@ -1,31 +1,98 @@
 body {
-    font-family: system-ui, sans-serif;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 0 1rem;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1100px);
+    grid-template-rows: 1fr auto;
+    gap: 0 2rem;
+    min-height: 100vh;
+    margin: 0;
+    padding-right: 2rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 14px;
 }
 
-header {
+main, footer {
+    grid-column: 2;
+}
+
+main {
+    padding-top: 1rem;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / span 2;
+    box-sizing: border-box;
     display: flex;
-    gap: 2rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100vh;
+    padding: 1.5rem 0.75rem;
+    border-right: 1px solid #ddd;
+    background: #fafafa;
+}
+
+.sidebar strong {
+    padding: 0 0.75rem 1rem;
+    font-size: 1.1rem;
+}
+
+.sidebar a, .sidebar .disabled {
+    display: flex;
+    gap: 0.75rem;
     align-items: center;
-    padding: 1rem 0;
-    border-bottom: 1px solid #ddd;
-}
-
-nav {
-    display: flex;
-    gap: 1rem;
-}
-
-nav a {
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
     color: #555;
     text-decoration: none;
 }
 
-nav a[aria-current="page"] {
-    color: #000;
+.sidebar a:hover {
+    background: #f0f0f0;
+}
+
+.sidebar a[aria-current="page"] {
+    background: #e8f1fc;
+    color: #1757ac;
     font-weight: 600;
+}
+
+.sidebar .disabled {
+    color: #757575;
+}
+
+.sidebar svg, .icon-button svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* On narrow screens the sidebar becomes a bar at the top. */
+@media (max-width: 800px) {
+    body {
+        display: block;
+        padding: 0 1rem;
+    }
+
+    .sidebar {
+        position: static;
+        flex-flow: row wrap;
+        align-items: center;
+        height: auto;
+        margin: 0 -1rem;
+        padding: 0.5rem 1rem;
+        border-right: 0;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .sidebar strong {
+        padding-bottom: 0;
+    }
 }
 
 footer {
@@ -240,6 +307,25 @@ time-range-input label {
 
 .side-panel .endpoint {
     padding-right: 2rem;
+}
+
+.title {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.icon-button {
+    display: flex;
+    padding: 0.4rem;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    color: #555;
+}
+
+.icon-button:hover {
+    background: #f6f6f6;
 }
 
 .namespace {

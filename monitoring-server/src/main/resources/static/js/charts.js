@@ -9,6 +9,7 @@
 (() => {
     const COLORS = ['#257de0', '#f47230'];
     const AXIS_WIDTH = 72;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     let charts = [];
 
     // A vertical line at the hovered time.
@@ -82,7 +83,7 @@
                     }
                 },
                 scales: {
-                    x: {grid: {display: false}, ticks: {color: '#777', maxTicksLimit: 6, maxRotation: 0}},
+                    x: {grid: {display: false}, ticks: {color: '#777', maxTicksLimit: 6, maxRotation: 0, autoSkipPadding: 16}},
                     y: {
                         beginAtZero: true, suggestedMax: max ? Number(max) : undefined,
                         afterFit: axis => axis.width = AXIS_WIDTH, // Lines up the time axes of all charts.

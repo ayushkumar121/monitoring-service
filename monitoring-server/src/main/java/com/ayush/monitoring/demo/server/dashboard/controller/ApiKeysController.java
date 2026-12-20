@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.security.SecureRandom;
@@ -39,7 +38,7 @@ public class ApiKeysController {
     public String create(@RequestParam("namespaceId") long namespaceId,
                          @RequestParam("name") String name,
                          Principal principal,
-                         RedirectAttributes redirect) {
+                         Model model) {
         String keyName = name.strip();
         if (keyName.isEmpty() || keyName.length() > MAX_NAME_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name must be 1-100 characters");
@@ -50,9 +49,9 @@ public class ApiKeysController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
-        // Flash attributes survive one redirect only, so the key is shown exactly once.
-        redirect.addFlashAttribute("newKey", key);
-        return "redirect:/dashboard/api-keys";
+        // No redirect, since passing the key on to the next page would save it in the session table.
+        model.addAttribute("newKey", key);
+        return list(principal, model);
     }
 
     @PostMapping("/{id}/revoke")

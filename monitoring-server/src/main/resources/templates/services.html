@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Services')}"></head>
+<head th:replace="~{fragments/layout :: head('APM')}"></head>
 <body>
 
-<header th:replace="~{fragments/layout :: header('services')}"></header>
+<nav th:replace="~{fragments/layout :: sidebar('apm')}"></nav>
 
 <main>
-    <h1>Services</h1>
+    <h1>APM</h1>
     <table th:unless="${services.isEmpty()}">
         <thead>
         <tr>

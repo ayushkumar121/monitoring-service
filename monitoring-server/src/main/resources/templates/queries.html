@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head(${service.fullName + ' queries'})}"></head>
 <body>
 
-<header th:replace="~{fragments/layout :: header('services')}"></header>
+<nav th:replace="~{fragments/layout :: sidebar('apm')}"></nav>
 
 <main th:attr="data-rows=${rowsJson}, data-name=${service.fullName + ' queries'}">
     <p><a th:href="@{/dashboard/services/{id}(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName}"></span></a></p>
