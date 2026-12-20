@@ -2,7 +2,7 @@ package com.ayush.monitoring.demo.server.logs;
 
 /**
  * @param level  the least severe lines to show
- * @param text   to find in the message, logger, endpoint or stack trace. Empty for all
+ * @param text   to find in the message, logger, thread, endpoint or stack trace. Empty for all
  * @param before only lines before this one, or null
  */
 public record LogFilter(LogLevel level, String text, Position before) {

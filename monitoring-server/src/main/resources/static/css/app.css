@@ -504,9 +504,15 @@ time-range-input label {
     white-space: nowrap;
 }
 
+.logs .thread {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 @media (min-width: 801px) {
     .logs .operation {
-        width: 70%;
+        width: 60%;
     }
 }
 

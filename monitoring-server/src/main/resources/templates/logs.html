@@ -16,7 +16,7 @@
             <option th:each="l : ${levels}" th:value="${l}" th:selected="${l == filter.level}"
                     th:text="${l.name() == 'DEBUG' ? 'All levels' : l.label}"></option>
         </select>
-        <input type="search" name="text" maxlength="200" placeholder="Search logs" aria-label="Search logs" th:value="${filter.text}">
+        <input type="search" name="text" maxlength="200" placeholder="Search message, logger, thread, endpoint or stack trace" aria-label="Search logs" th:value="${filter.text}">
         <button type="submit">Search</button>
         <a class="icon-button" aria-label="Download all matching logs" title="Download all matching logs"
            th:href="@{/dashboard/services/{id}/logs/download(id=${service.id},level=${filter.level},text=${filter.text})} + '&' + ${range.query}">
@@ -33,6 +33,7 @@
         <tr>
             <th>Time</th>
             <th>Message</th>
+            <th>Thread</th>
             <th>Endpoint</th>
         </tr>
         </thead>
@@ -44,6 +45,7 @@
                     <span class="verb" th:classappend="${'level-' + l.level.toLowerCase()}" th:text="${l.level}"></span><span th:text="${l.message.isBlank() ? '(no message)' : l.message}"></span>
                     <small class="empty" th:text="${l.shortLogger()}"></small></a>
             </td>
+            <td class="thread" th:title="${l.thread}" th:text="${l.thread}"></td>
             <td th:text="${l.endpoint ?: '–'}"></td>
         </tr>
         </tbody>

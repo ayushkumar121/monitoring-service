@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
@@ -84,8 +85,9 @@ public class LogRepository {
             params.addAll(levels);
         }
         if (!filter.text().isEmpty()) {
-            sql.append(" AND (LOCATE(?, message) OR LOCATE(?, logger) OR LOCATE(?, endpoint) OR LOCATE(?, stack_trace))");
-            params.addAll(List.of(filter.text(), filter.text(), filter.text(), filter.text()));
+            List<String> columns = List.of("message", "logger", "thread", "endpoint", "stack_trace");
+            sql.append(columns.stream().map("LOCATE(?, %s)"::formatted).collect(Collectors.joining(" OR ", " AND (", ")")));
+            columns.forEach(column -> params.add(filter.text()));
         }
         if (filter.before() != null) {
             sql.append(" AND logged_at <= ? AND (logged_at < ? OR id < ?)");
