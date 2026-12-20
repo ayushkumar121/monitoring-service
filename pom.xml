@@ -12,12 +12,12 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <junit.version>5.11.4</junit.version>
     </properties>
 
     <modules>
         <module>monitoring-server</module>
         <module>monitoring-agent</module>
+        <module>monitoring-demo</module>
     </modules>
 
     <build>
