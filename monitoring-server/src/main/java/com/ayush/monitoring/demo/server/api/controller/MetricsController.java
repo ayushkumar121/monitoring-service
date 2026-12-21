@@ -59,6 +59,13 @@ public class MetricsController {
         jvmMetrics.save(serviceId, batch);
         traffic.save(serviceId, batch);
         logs.save(serviceId, batch, service.logLevel());
+        // At most every 15 seconds, since logs alone arrive every second.
+        jdbc.sql("""
+                UPDATE services SET last_seen_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < CURRENT_TIMESTAMP - INTERVAL 15 SECOND)
+                """)
+                .param(serviceId)
+                .update();
         return ResponseEntity.noContent().header("X-Log-Level", service.logLevel().name()).build();
     }
 

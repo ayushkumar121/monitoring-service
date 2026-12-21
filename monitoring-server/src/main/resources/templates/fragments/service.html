@@ -15,7 +15,8 @@
                 </a>
                 <h1><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></h1>
             </div>
-            <small class="empty">Registered <span th:text="${#temporals.format(service.registeredAt, 'd MMM yyyy, HH:mm')}"></span></small>
+            <small class="empty"><span th:replace="~{fragments/service :: status(${service})}"></span>
+                Registered <span th:text="${#temporals.format(service.registeredAt, 'd MMM yyyy, HH:mm')}"></span></small>
         </div>
         <div class="toolbar" th:if="${tab != 'settings'}">
             <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
@@ -28,6 +29,11 @@
         <a th:href="@{/dashboard/services/{id}/settings(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'settings' ? 'page' : null}">Settings</a>
     </nav>
 </th:block>
+
+<!-- Green if an agent sent data within the last minute, red otherwise -->
+<span th:fragment="status(s)" class="badge" th:classappend="${s.active ? 'good' : 'bad'}"
+      th:text="${s.active ? 'Active' : 'Inactive'}"
+      th:title="${s.lastSeenAt == null ? 'No data received yet' : 'Last data ' + #temporals.format(s.lastSeenAt, 'd MMM yyyy, HH:mm:ss')}"></span>
 
 <!-- A back button and title, like the service header's. Without a title it shows "namespace/name",
      with one "namespace/name/title". Needs "service" in the model -->

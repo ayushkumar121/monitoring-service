@@ -36,6 +36,25 @@
         <button type="submit" th:if="${service.admin}">Save</button>
         <p class="empty" th:unless="${service.admin}">Only admins of <span th:text="${service.namespace}"></span> can change this.</p>
     </form>
+
+    <th:block th:if="${service.admin}">
+        <h2>Delete service</h2>
+        <p class="notice problem" role="alert" th:if="${stillActive}">
+            The agent started sending data again, so the service wasn't deleted.
+        </p>
+        <p class="empty" th:if="${service.active}">
+            Stop the agent first. An agent that is still sending data would add the service again.
+        </p>
+        <p class="empty" th:unless="${service.active}">
+            Deletes the service with all its metrics, traffic and logs. If its agent starts again, the service
+            comes back empty.
+        </p>
+        <form method="post" th:action="@{/dashboard/services/{id}/delete(id=${service.id})} + '?' + ${range.query}"
+              onsubmit="return confirm('Delete this service and all its data? This can\'t be undone.')">
+            <button type="submit" th:disabled="${service.active}"
+                    th:title="${service.active ? 'The agent is still sending data' : null}">Delete service</button>
+        </form>
+    </th:block>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -7,10 +7,12 @@
 
 <main>
     <h1>SERVICES</h1>
+    <p class="notice" role="status" th:if="${deleted}">Service deleted.</p>
     <table th:unless="${services.isEmpty()}">
         <thead>
         <tr>
             <th>Service</th>
+            <th>Status</th>
             <th>Namespace</th>
             <th>Registered</th>
         </tr>
@@ -18,6 +20,7 @@
         <tbody>
         <tr th:each="s : ${services}">
             <td><a th:href="@{/dashboard/services/{id}/apm(id=${s.id})}" th:text="${s.name}"></a></td>
+            <td><span th:replace="~{fragments/service :: status(${s})}"></span></td>
             <td th:text="${s.namespace}"></td>
             <td th:text="${#temporals.format(s.registeredAt, 'd MMM yyyy, HH:mm')}"></td>
         </tr>

@@ -76,8 +76,11 @@ public class DashboardController {
     }
 
     @GetMapping("/services")
-    public String getServices(Principal principal, Model model) {
+    public String getServices(@RequestParam(name = "deleted", required = false) String deleted,
+                              Principal principal,
+                              Model model) {
         model.addAttribute("services", services.findAllForUser(principal.getName()));
+        model.addAttribute("deleted", deleted != null);
         return "services";
     }
 
@@ -231,6 +234,7 @@ public class DashboardController {
     @GetMapping("/services/{id}/settings")
     public String getSettings(@PathVariable("id") long id,
                               @RequestParam(name = "saved", required = false) String saved,
+                              @RequestParam(name = "active", required = false) String active,
                               Principal principal,
                               Model model) {
         model.addAttribute("service", findService(id, principal));
@@ -239,7 +243,23 @@ public class DashboardController {
         model.addAttribute("logLevels", LogLevel.values());
         model.addAttribute("maxDays", Retention.MAX_DAYS);
         model.addAttribute("saved", saved != null);
+        model.addAttribute("stillActive", active != null);
         return "service-settings";
+    }
+
+    @PostMapping("/services/{id}/delete")
+    public String deleteService(@PathVariable("id") long id,
+                                @ModelAttribute(name = "range", binding = false) TimeRange range,
+                                Principal principal) {
+        ServiceView service = findService(id, principal);
+        if (!service.admin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        if (!services.delete(principal.getName(), id)) {
+            // The agent started sending again since the page was loaded.
+            return "redirect:/dashboard/services/{id}/settings?active&" + range.query();
+        }
+        return "redirect:/dashboard/services?deleted";
     }
 
     @PostMapping("/services/{id}/settings")
