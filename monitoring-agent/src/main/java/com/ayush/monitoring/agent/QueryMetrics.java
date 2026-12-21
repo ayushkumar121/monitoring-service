@@ -1,9 +1,11 @@
 package com.ayush.monitoring.agent;
 
+import java.util.Collections;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** SQL queries by statement text. Public because code inlined into the MySQL driver calls it. */
+/** SQL queries by statement text. Public because code inlined into JDBC drivers and pools calls it. */
 public final class QueryMetrics {
 
     private static final int MAX_CACHED = 1_000;
@@ -12,10 +14,24 @@ public final class QueryMetrics {
     private static final LatencyRegistry<String> REGISTRY = new LatencyRegistry<>(1_000);
     private static final Map<String, String> NORMALIZED = new ConcurrentHashMap<>();
 
-    /** The driver's execute methods call each other, so only the outermost call on a thread counts. */
+    private static final int MAX_PREPARED = 10_000;
+    private static final Map<Object, String> PREPARED_SQL = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
 
     private QueryMetrics() {}
+
+    /** Called when a connection returns a prepared statement, since JDBC can't read its SQL back. */
+    public static void rememberSql(Object statement, String sql) {
+        if (statement != null && sql != null && PREPARED_SQL.size() < MAX_PREPARED) {
+            PREPARED_SQL.put(statement, sql);
+        }
+    }
+
+    /** The SQL a prepared statement was created with, or "(batch)" for a plain statement's executeBatch(). */
+    public static String sqlOf(Object statement) {
+        String sql = PREPARED_SQL.get(statement);
+        return sql != null ? sql : "(batch)";
+    }
 
     public static boolean isNested() {
         return DEPTH.get()[0] > 0;

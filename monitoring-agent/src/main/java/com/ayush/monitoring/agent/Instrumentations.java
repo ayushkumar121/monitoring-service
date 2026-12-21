@@ -7,6 +7,7 @@ import net.bytebuddy.utility.JavaModule;
 
 import java.lang.instrument.Instrumentation;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Installs all Byte Buddy instrumentation. */
 class Instrumentations {
@@ -14,7 +15,6 @@ class Instrumentations {
     /** The main class of each instrumentation, and what it collects. */
     private static final Map<String, String> LABELS = Map.of(
             SpringMvcInstrumentation.DISPATCHER_SERVLET, "Spring MVC request metrics",
-            MySqlInstrumentation.STATEMENT, "MySQL query metrics",
             LoggingInstrumentation.LOGBACK, "Logback lines",
             LoggingInstrumentation.LOG4J, "Log4j lines");
 
@@ -27,7 +27,7 @@ class Instrumentations {
                 .disableClassFormatChanges()
                 .with(new Listener());
         builder = SpringMvcInstrumentation.addTo(builder);
-        builder = MySqlInstrumentation.addTo(builder);
+        builder = JdbcInstrumentation.addTo(builder);
         builder = BackgroundErrorInstrumentation.addTo(builder);
         builder = LoggingInstrumentation.addTo(builder);
         builder.installOn(inst);
@@ -35,10 +35,16 @@ class Instrumentations {
 
     private static class Listener extends AgentBuilder.Listener.Adapter {
 
+        /** JDBC instrumentation matches many classes (driver, pool), so it's logged once. */
+        private final AtomicBoolean jdbcLogged = new AtomicBoolean();
+
         @Override
         public void onTransformation(TypeDescription type, ClassLoader loader, JavaModule module,
                                      boolean loaded, DynamicType dynamicType) {
             String label = LABELS.get(type.getName());
+            if (label == null && JdbcInstrumentation.STATEMENT.matches(type) && jdbcLogged.compareAndSet(false, true)) {
+                label = JdbcInstrumentation.LABEL;
+            }
             if (label != null) {
                 MonitoringAgent.log("collecting " + label);
             }
