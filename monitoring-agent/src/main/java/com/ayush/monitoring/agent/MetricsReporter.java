@@ -5,7 +5,6 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** Sends the collected metrics to the server every 10 seconds. */
@@ -22,17 +21,18 @@ class MetricsReporter implements Runnable {
     private final ServiceRegistrar registrar;
 
     /** Tells apart several running copies of the same service, and makes retries safe. */
-    private final String instance = UUID.randomUUID().toString();
+    private final String instance;
     private final JvmMetrics jvmMetrics = new JvmMetrics();
     private final Deque<String> pending = new ArrayDeque<>();
     private long windowStart = System.currentTimeMillis();
     private long trafficMinute = windowStart / MINUTE_MS;
     private boolean warned;
 
-    MetricsReporter(AgentConfig config, ServerClient client, ServiceRegistrar registrar) {
+    MetricsReporter(AgentConfig config, ServerClient client, ServiceRegistrar registrar, String instance) {
         this.config = config;
         this.client = client;
         this.registrar = registrar;
+        this.instance = instance;
     }
 
     @Override
@@ -51,7 +51,6 @@ class MetricsReporter implements Runnable {
         }
         LatencyRegistry.disable();
         ErrorMetrics.disable();
-        LogRecorder.disable();
     }
 
     /** @param last whether the app is shutting down, so nothing should be held back */
@@ -147,19 +146,10 @@ class MetricsReporter implements Runnable {
                 .map(e -> "{\"fingerprint\":" + ServerClient.quote(e.fingerprint())
                         + ",\"type\":" + ServerClient.quote(e.type())
                         + ",\"location\":" + ServerClient.quote(e.location())
-                        + ",\"message\":" + quoteOrNull(e.message())
+                        + ",\"message\":" + (e.message() == null ? null : ServerClient.quote(e.message()))
                         + ",\"stackTrace\":" + ServerClient.quote(e.stackTrace())
                         + ",\"count\":" + e.count()
                         + ",\"lastSeen\":" + e.lastSeen() + "}")
-                .collect(Collectors.joining(","));
-        String logs = LogRecorder.drain().stream()
-                .map(l -> "{\"level\":" + ServerClient.quote(l.level())
-                        + ",\"time\":" + l.time()
-                        + ",\"logger\":" + ServerClient.quote(l.logger())
-                        + ",\"thread\":" + ServerClient.quote(l.thread())
-                        + ",\"endpoint\":" + quoteOrNull(l.endpoint())
-                        + ",\"message\":" + ServerClient.quote(l.message())
-                        + ",\"stackTrace\":" + quoteOrNull(l.stackTrace()) + "}")
                 .collect(Collectors.joining(","));
         JvmMetrics.Sample jvm = jvmMetrics.sample();
 
@@ -169,7 +159,6 @@ class MetricsReporter implements Runnable {
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"
                 + ",\"errors\":[" + errors + "]"
-                + ",\"logs\":[" + logs + "]"
                 + ",\"traffic\":" + traffic
                 + ",\"jvm\":{\"heapUsed\":" + jvm.heapUsed()
                 + ",\"heapMax\":" + jvm.heapMax()
@@ -178,10 +167,6 @@ class MetricsReporter implements Runnable {
                 + ",\"gcCount\":" + jvm.gcCount()
                 + ",\"gcMillis\":" + jvm.gcMillis()
                 + ",\"cpuPercent\":" + jvm.cpuPercent() + "}}";
-    }
-
-    private static String quoteOrNull(String value) {
-        return value == null ? "null" : ServerClient.quote(value);
     }
 
     private static String latency(LatencyRegistry.Snapshot s) {

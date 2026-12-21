@@ -11,6 +11,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -22,26 +23,34 @@ public class LogRepository {
 
     private static final String FIELDS = "id, logged_at, level, logger, thread, endpoint";
 
+    /** How many a saved line has. */
+    private static final int COLUMNS = 11;
+
     private final JdbcTemplate jdbc;
 
     /** An agent may resend a batch after a timeout, so a row that already exists is left alone. */
     @Transactional
     public void save(long serviceId, MetricsBatch batch, LogLevel level) {
-        List<Object[]> rows = new ArrayList<>();
+        List<Object> params = new ArrayList<>();
         for (int i = 0; i < batch.logs().size(); i++) {
             MetricsBatch.Log log = batch.logs().get(i);
             // The agent only hears about a new level after it has sent a batch.
             if (level.includes(log.level())) {
-                rows.add(new Object[]{serviceId, batch.windowStart(), batch.instance(), i, log.time(), log.level().name(),
-                        log.logger(), log.thread(), log.endpoint(), log.message(), log.stackTrace()});
+                Collections.addAll(params, serviceId, batch.windowStart(), batch.instance(), i, log.time(), log.level().name(),
+                        log.logger(), log.thread(), log.endpoint(), log.message(), log.stackTrace());
             }
         }
-        jdbc.batchUpdate("""
+        if (params.isEmpty()) {
+            return;
+        }
+        // One statement for all of them, since there can be many and one at a time is much slower.
+        String row = "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        jdbc.update("""
                 INSERT INTO logs (service_id, window_start, instance, line, logged_at, level,
                                   logger, thread, endpoint, message, stack_trace)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES %s
                 ON DUPLICATE KEY UPDATE id = id
-                """, rows);
+                """.formatted(String.join(", ", Collections.nCopies(params.size() / COLUMNS, row))), params.toArray());
     }
 
     /** Newest first, with only the start of long messages. */

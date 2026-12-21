@@ -1,10 +1,10 @@
 package com.ayush.monitoring.agent;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
-import java.util.SortedMap;
-import java.util.TreeMap;
 
 /**
  * Log lines of the app, at the level that the server asks for. Public because code inlined into
@@ -17,12 +17,18 @@ public final class LogRecorder {
     private static final int OFF = 0;
     private static final int ERROR = 1;
     private static final int WARN = 2;
+    private static final int INFO = 3;
 
-    /** Lines kept per batch, separately so that a flood of other lines can't push out the errors. */
-    private static final int MAX_ERRORS = 500;
-    private static final int MAX_OTHERS = 500;
+    /**
+     * What may wait in memory while the server is slow or down. The last part is only for errors, so
+     * that a flood of other lines can't push them out.
+     */
+    private static final int MAX_LINES = 10_000;
+    private static final int MAX_LENGTH = 10_000_000;
+    private static final double SHARE_OF_OTHERS = 0.8;
 
-    /** Text sent per batch, since up to 30 batches wait in memory while the server is down. */
+    /** What's sent at once. */
+    private static final int MAX_BATCH_LINES = 500;
     private static final int MAX_BATCH_LENGTH = 1_000_000;
     private static final int MAX_NAME_LENGTH = 255;
     private static final int MAX_MESSAGE_LENGTH = 4_000;
@@ -33,15 +39,21 @@ public final class LogRecorder {
     /** Until the server says otherwise. */
     private static volatile int level = WARN;
 
-    private static List<Line> errors = new ArrayList<>();
-    private static List<Line> others = new ArrayList<>();
-    private static long lines;
+    /**
+     * False until the server has answered. Meanwhile INFO lines are kept too, so that the app's startup
+     * lines aren't lost if the server asks for them. Lines below the server's level are dropped before
+     * they're sent.
+     */
+    private static volatile boolean levelKnown;
+
+    private static final Deque<Line> LINES = new ArrayDeque<>();
+    private static long length;
     private static long dropped;
     private static int droppedLevel = LEVELS.size();
 
     private LogRecorder() {}
 
-    /** The request that a thread is handling. Its endpoint is only known once it has been matched. */
+    /** The request that a thread is handling. Its endpoint is null until it has been matched. */
     private static final class Request {
         private volatile String endpoint;
         private int depth;
@@ -50,8 +62,7 @@ public final class LogRecorder {
     /** An exception that ended a request. Tomcat logs it after the request has left Spring. */
     private record Failure(WeakReference<Throwable> error, Request request) {}
 
-    /** @param order when it was logged, since several lines can share a millisecond */
-    private record Line(long order, int level, long time, String logger, String thread, Request request,
+    private record Line(int level, long time, String logger, String thread, Request request,
                         String message, Throwable error) {}
 
     /**
@@ -60,42 +71,42 @@ public final class LogRecorder {
      */
     record Snapshot(String level, long time, String logger, String thread, String endpoint,
                     String message, String stackTrace) {
-
-        private int length() {
-            return message.length() + (stackTrace == null ? 0 : stackTrace.length());
-        }
     }
 
     static void setLevel(String name) {
         int value = LEVELS.indexOf(name);
         if (value >= 0) {
             level = value;
+            levelKnown = true;
         }
     }
 
     static void disable() {
         level = OFF;
+        levelKnown = true;
     }
 
     /** Checked first, since formatting a message takes time. */
     public static boolean isWanted(String lineLevel) {
         int value = severity(lineLevel);
-        return value > OFF && value <= level;
+        return value > OFF && value <= (levelKnown ? level : Math.max(level, INFO));
     }
 
     public static void record(String lineLevel, long time, String logger, String message, Throwable error) {
         int severity = severity(lineLevel);
         Request request = currentRequest(error);
         String text = shorten(message == null ? "" : message, MAX_MESSAGE_LENGTH);
+        Line line = new Line(severity, time, shorten(logger == null ? "" : logger, MAX_NAME_LENGTH),
+                shorten(Thread.currentThread().getName(), MAX_NAME_LENGTH), request, text, error);
         synchronized (LogRecorder.class) {
-            boolean severe = severity == ERROR;
-            List<Line> kept = severe ? errors : others;
-            if (kept.size() >= (severe ? MAX_ERRORS : MAX_OTHERS)) {
-                drop(severity);
-                return;
+            double share = severity == ERROR ? 1 : SHARE_OF_OTHERS;
+            if (LINES.size() < MAX_LINES * share && length < MAX_LENGTH * share) {
+                LINES.addLast(line);
+                length += text.length();
+            } else {
+                dropped++;
+                droppedLevel = Math.min(droppedLevel, severity);
             }
-            kept.add(new Line(lines++, severity, time, shorten(logger == null ? "" : logger, MAX_NAME_LENGTH),
-                    shorten(Thread.currentThread().getName(), MAX_NAME_LENGTH), request, text, error));
         }
     }
 
@@ -108,64 +119,67 @@ public final class LogRecorder {
         request.depth++; // A request can be forwarded within another.
     }
 
+    /** Called once Spring has found the method that will handle the request. */
+    public static void matchRequest(String method, Object route) {
+        Request request = REQUEST.get();
+        if (request != null) {
+            request.endpoint = shorten(method + " " + RequestMetrics.path(route), MAX_NAME_LENGTH);
+        }
+    }
+
     /** @param error the exception that the request ended with, or null */
     public static void exitRequest(String method, Object route, Throwable error) {
         Request request = REQUEST.get();
         if (request == null || --request.depth > 0) {
             return;
         }
-        request.endpoint = shorten(method + " " + RequestMetrics.path(route), MAX_NAME_LENGTH);
+        matchRequest(method, route);
         REQUEST.remove();
         if (error != null) {
             FAILURE.set(new Failure(new WeakReference<>(error), request));
         }
     }
 
-    /** Formats stack traces here, on the agent's own thread, so that the app doesn't wait for it. */
-    static List<Snapshot> drain() {
-        List<Line> drained;
-        synchronized (LogRecorder.class) {
-            drained = errors; // First, so that they're the last to go if there's too much text.
-            drained.addAll(others);
-            errors = new ArrayList<>();
-            others = new ArrayList<>();
-        }
-
-        SortedMap<Long, Snapshot> byOrder = new TreeMap<>();
-        int length = 0;
-        for (Line line : drained) {
+    /**
+     * The next lines to send, oldest first, or none. Formats stack traces here, on the agent's own
+     * thread, so that the app doesn't wait for it.
+     */
+    static List<Snapshot> nextBatch() {
+        // Only called once the agent has registered. A server that didn't send a level wants the default.
+        levelKnown = true;
+        List<Snapshot> batch = new ArrayList<>();
+        int batchLength = 0;
+        Line line;
+        while (batch.size() < MAX_BATCH_LINES && batchLength < MAX_BATCH_LENGTH && (line = poll()) != null) {
             if (line.level > level) {
                 continue; // The level has changed since.
             }
-            Snapshot snapshot = new Snapshot(LEVELS.get(line.level), line.time, line.logger, line.thread,
-                    line.request == null ? null : line.request.endpoint, line.message,
-                    line.error == null ? null : StackTraces.format(line.error));
-            length += snapshot.length();
-            if (length > MAX_BATCH_LENGTH) {
-                synchronized (LogRecorder.class) {
-                    drop(line.level);
-                }
-            } else {
-                byOrder.put(line.order, snapshot);
-            }
+            String stackTrace = line.error == null ? null : StackTraces.format(line.error);
+            batch.add(new Snapshot(LEVELS.get(line.level), line.time, line.logger, line.thread,
+                    line.request == null ? null : line.request.endpoint, line.message, stackTrace));
+            batchLength += line.message.length() + (stackTrace == null ? 0 : stackTrace.length());
         }
-        List<Snapshot> snapshots = new ArrayList<>(byOrder.values());
-        addDropped(snapshots);
-        return snapshots;
+        addDropped(batch);
+        return batch;
     }
 
-    private static synchronized void addDropped(List<Snapshot> snapshots) {
-        if (dropped > 0) {
-            snapshots.add(new Snapshot(LEVELS.get(droppedLevel), System.currentTimeMillis(), "monitoring-agent", "", null,
-                    "Too many log lines at once. " + dropped + " more were left out.", null));
+    private static synchronized Line poll() {
+        Line line = LINES.pollFirst();
+        if (line != null) {
+            length -= line.message.length();
         }
+        return line;
+    }
+
+    /** Says so if lines were left out, after the ones that were logged before them. */
+    private static synchronized void addDropped(List<Snapshot> batch) {
+        if (dropped == 0 || !LINES.isEmpty()) {
+            return;
+        }
+        batch.add(new Snapshot(LEVELS.get(droppedLevel), System.currentTimeMillis(), "monitoring-agent", "", null,
+                "Too many log lines at once. " + dropped + " more were left out.", null));
         dropped = 0;
         droppedLevel = LEVELS.size();
-    }
-
-    private static void drop(int lineLevel) {
-        dropped++;
-        droppedLevel = Math.min(droppedLevel, lineLevel);
     }
 
     private static Request currentRequest(Throwable error) {

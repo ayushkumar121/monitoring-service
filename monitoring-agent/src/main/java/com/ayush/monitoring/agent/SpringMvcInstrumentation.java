@@ -19,6 +19,13 @@ class SpringMvcInstrumentation {
                         .include(SpringMvcInstrumentation.class.getClassLoader())
                         .advice(named("doDispatch")
                                         .and(takesArgument(0, named("jakarta.servlet.http.HttpServletRequest"))),
-                                "com.ayush.monitoring.agent.DispatchAdvice"));
+                                "com.ayush.monitoring.agent.DispatchAdvice"))
+                // Runs between finding the method for a request and calling it.
+                .type(named("org.springframework.web.servlet.HandlerExecutionChain"))
+                .transform(new AgentBuilder.Transformer.ForAdvice()
+                        .include(SpringMvcInstrumentation.class.getClassLoader())
+                        .advice(named("applyPreHandle")
+                                        .and(takesArgument(0, named("jakarta.servlet.http.HttpServletRequest"))),
+                                "com.ayush.monitoring.agent.MatchAdvice"));
     }
 }

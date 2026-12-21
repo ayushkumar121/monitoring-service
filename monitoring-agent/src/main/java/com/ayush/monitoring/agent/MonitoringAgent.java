@@ -1,6 +1,7 @@
 package com.ayush.monitoring.agent;
 
 import java.lang.instrument.Instrumentation;
+import java.util.UUID;
 
 public class MonitoringAgent {
 
@@ -15,19 +16,25 @@ public class MonitoringAgent {
 
             ServerClient client = new ServerClient(config);
             ServiceRegistrar registrar = new ServiceRegistrar(config, client);
-            MetricsReporter reporter = new MetricsReporter(config, client, registrar);
+            String instance = UUID.randomUUID().toString();
+            MetricsReporter metrics = new MetricsReporter(config, client, registrar, instance);
+            LogReporter logs = new LogReporter(config, client, registrar, instance);
             startDaemon(registrar, "monitoring-agent-register");
-            startDaemon(reporter, "monitoring-agent-metrics");
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> flush(reporter)));
+            startDaemon(metrics, "monitoring-agent-metrics");
+            startDaemon(logs, "monitoring-agent-logs");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> flush(metrics, logs)));
         } catch (Throwable t) {
             log("disabled: " + t.getMessage());
         }
     }
 
-    /** Sends the last few seconds of metrics, without holding up shutdown for more than 2 seconds. */
-    private static void flush(MetricsReporter reporter) {
+    /** Sends the last few seconds of metrics and logs, without holding up shutdown for more than 2 seconds. */
+    private static void flush(MetricsReporter metrics, LogReporter logs) {
         try {
-            startDaemon(() -> reporter.report(true), "monitoring-agent-flush").join(2_000);
+            startDaemon(() -> {
+                metrics.report(true);
+                logs.report();
+            }, "monitoring-agent-flush").join(2_000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
