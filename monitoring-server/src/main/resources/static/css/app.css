@@ -844,3 +844,76 @@ dd.long {
     margin: 0.75rem 0 0.5rem;
     white-space: pre;
 }
+
+/* Instances tab */
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.instances td {
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+.instances small {
+    display: block;
+    font-size: 12px;
+}
+
+.instances tr.stopped td {
+    color: #999;
+}
+
+.instance-name {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+}
+
+.dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #bbb;
+}
+
+.dot.good {
+    background: #22a05a;
+}
+
+.dot.bad {
+    background: #ec4647;
+}
+
+.meter {
+    width: 90px;
+    height: 6px;
+    margin: 0.4rem 0 0.25rem;
+    border-radius: 3px;
+    background: #eee;
+    overflow: hidden;
+}
+
+.meter > div {
+    height: 100%;
+    background: #22a05a;
+}
+
+.meter > div.warning {
+    background: #e5a000;
+}
+
+.meter > div.bad {
+    background: #ec4647;
+}
+
+.truncate {
+    display: inline-block;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+}

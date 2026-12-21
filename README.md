@@ -68,6 +68,8 @@ Optional agent settings, added after a comma:
 - `ip-addresses=shortened` stores `203.0.113.0` instead of the full IP address.
 - `trusted-proxies=203.0.113.7;198.51.100.0/24` trusts `X-Forwarded-For` from these public proxies. Quote the whole
   `-javaagent` option, because of the `;`.
+- `instance-name=orders-1` names this copy of the service on the Instances tab, instead of its hostname. Can also be
+  set with `MONITORING_INSTANCE_NAME`, which is handy in containers, where the hostname is a random ID.
 
 ## HTTPS
 

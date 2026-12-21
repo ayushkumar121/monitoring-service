@@ -16,12 +16,12 @@ public final class LatencyBuckets {
     /** For queries that read or write the bucket_0..bucket_11 columns. */
     static final String COLUMNS = join("bucket_%d");
     static final String PLACEHOLDERS = join("?");
-    static final String SUMS = join("SUM(bucket_%1$d) AS bucket_%1$d");
+    public static final String SUMS = join("SUM(bucket_%1$d) AS bucket_%1$d");
 
     private LatencyBuckets() {}
 
     /** Needs the columns from {@link #SUMS} and max_micros. */
-    static double p95Ms(ResultSet rs) throws SQLException {
+    public static double p95Ms(ResultSet rs) throws SQLException {
         long[] buckets = new long[COUNT];
         for (int i = 0; i < COUNT; i++) {
             buckets[i] = rs.getLong("bucket_" + i);

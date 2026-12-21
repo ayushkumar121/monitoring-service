@@ -25,7 +25,7 @@ public class JvmRepository {
                    AVG(threads) AS threads,
                    AVG(gc_millis) * 6 AS gc_millis_per_minute
             FROM jvm_metrics
-            WHERE service_id = ? AND window_start >= ? AND window_start < ?
+            WHERE service_id = ? AND window_start >= ? AND window_start < ? %s
             GROUP BY step
             """;
 
@@ -47,9 +47,23 @@ public class JvmRepository {
                 jvm.nonHeapUsed(), jvm.threads(), jvm.gcCount(), jvm.gcMillis(), jvm.cpuPercent());
     }
 
+    /** Averaged over all instances. */
     public List<JvmPoint> findPoints(long serviceId, TimeRange range) {
+        return queryPoints(POINTS.formatted(""), range, serviceId, range.from(), range.to());
+    }
+
+    /** For one running copy of the service. */
+    public List<JvmPoint> findPoints(long serviceId, String instance, TimeRange range) {
+        return queryPoints(POINTS.formatted("AND instance = ?"), range, serviceId, range.from(), range.to(), instance);
+    }
+
+    private List<JvmPoint> queryPoints(String sql, TimeRange range, Object... filter) {
         List<JvmPoint> points = range.fill(JvmPoint::empty);
-        jdbc.query(POINTS, rs -> {
+        Object[] args = new Object[filter.length + 2];
+        args[0] = range.from();
+        args[1] = range.stepMs();
+        System.arraycopy(filter, 0, args, 2, filter.length);
+        jdbc.query(sql, rs -> {
             int step = rs.getInt("step");
             double cpu = rs.getDouble("cpu_percent");
             points.set(step, new JvmPoint(
@@ -60,7 +74,7 @@ public class JvmRepository {
                     rs.getDouble("non_heap_used") / MB,
                     rs.getDouble("threads"),
                     rs.getDouble("gc_millis_per_minute")));
-        }, range.from(), range.stepMs(), serviceId, range.from(), range.to());
+        }, args);
         return points;
     }
 }

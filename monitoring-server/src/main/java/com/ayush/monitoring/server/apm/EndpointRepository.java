@@ -62,6 +62,13 @@ public class EndpointRepository {
             GROUP BY step
             """.formatted(TOTALS);
 
+    private static final String INSTANCE_POINTS = """
+            SELECT (window_start - ?) DIV ? AS step, %s
+            FROM endpoint_metrics
+            WHERE service_id = ? AND window_start >= ? AND window_start < ? AND method <> 'JOB' AND instance = ?
+            GROUP BY step
+            """.formatted(TOTALS);
+
     private final JdbcTemplate jdbc;
 
     @Transactional
@@ -110,6 +117,14 @@ public class EndpointRepository {
         List<LatencyPoint> points = range.fill(LatencyPoint::empty);
         jdbc.query(SERVICE_POINTS, LatencyPoint.fillInto(points, range),
                 range.from(), range.stepMs(), serviceId, range.from(), range.to());
+        return points;
+    }
+
+    /** All requests to one running copy of the service. */
+    public List<LatencyPoint> findInstancePoints(long serviceId, String instance, TimeRange range) {
+        List<LatencyPoint> points = range.fill(LatencyPoint::empty);
+        jdbc.query(INSTANCE_POINTS, LatencyPoint.fillInto(points, range),
+                range.from(), range.stepMs(), serviceId, range.from(), range.to(), instance);
         return points;
     }
 

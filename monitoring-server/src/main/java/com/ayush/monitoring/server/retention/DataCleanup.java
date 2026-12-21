@@ -1,5 +1,6 @@
 package com.ayush.monitoring.server.retention;
 
+import com.ayush.monitoring.server.instances.InstanceRepository;
 import com.ayush.monitoring.server.service.Retention;
 import com.ayush.monitoring.server.service.ServiceRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ class DataCleanup {
 
     private final RetentionRepository retentions;
     private final ServiceRepository services;
+    private final InstanceRepository instances;
 
     @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
     void deleteOld() {
@@ -26,6 +28,7 @@ class DataCleanup {
             try {
                 Retention retention = services.findRetention(serviceId);
                 retentions.deleteApmBefore(serviceId, daysAgo(retention.apmDays()));
+                instances.deleteSeenBefore(serviceId, daysAgo(retention.apmDays()));
                 retentions.deleteTrafficBefore(serviceId, daysAgo(retention.trafficDays()));
                 retentions.deleteLogsBefore(serviceId, daysAgo(retention.logDays()));
             } catch (RuntimeException e) {

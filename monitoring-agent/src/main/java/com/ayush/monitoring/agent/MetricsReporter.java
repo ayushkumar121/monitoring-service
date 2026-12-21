@@ -22,6 +22,7 @@ class MetricsReporter implements Runnable {
     /** Tells apart several running copies of the same service, and makes retries safe. */
     private final String instance;
     private final JvmMetrics jvmMetrics = new JvmMetrics();
+    private InstanceInfo instanceInfo;
     private final Deque<String> pending = new ArrayDeque<>();
     private long windowStart = System.currentTimeMillis();
     private long trafficMinute = windowStart / MINUTE_MS;
@@ -189,9 +190,13 @@ class MetricsReporter implements Runnable {
                         + ",\"lastSeen\":" + e.lastSeen() + "}")
                 .collect(Collectors.joining(","));
         JvmMetrics.Sample jvm = jvmMetrics.sample();
+        if (instanceInfo == null) {
+            instanceInfo = InstanceInfo.detect(config.instanceName());
+        }
 
         return "{\"service\":" + ServerClient.quote(config.app())
                 + ",\"instance\":" + ServerClient.quote(instance)
+                + ",\"instanceInfo\":" + instanceInfo.toJson()
                 + ",\"windowStart\":" + start
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"

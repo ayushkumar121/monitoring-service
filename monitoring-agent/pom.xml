@@ -52,6 +52,10 @@
                 <version>3.4.2</version>
                 <configuration>
                     <archive>
+                        <!-- Adds Implementation-Version, which the agent reports to the dashboard -->
+                        <manifest>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+                        </manifest>
                         <manifestEntries>
                             <Premain-Class>com.ayush.monitoring.agent.MonitoringAgent</Premain-Class>
                             <Can-Retransform-Classes>true</Can-Retransform-Classes>

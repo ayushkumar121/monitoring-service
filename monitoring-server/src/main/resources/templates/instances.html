@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${service.fullName + ' instances'})}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
+
+<main>
+    <th:block th:replace="~{fragments/service :: header('instances')}"></th:block>
+
+    <section>
+        <div class="section-header">
+            <h2>Instances</h2>
+            <small class="empty" th:with="running=${instances.?[active].size()}"
+                   th:text="${running + ' running, ' + (instances.size() - running) + ' stopped in this period'}"></small>
+        </div>
+        <div class="table-scroll" th:unless="${instances.isEmpty()}">
+            <table class="instances">
+                <thead>
+                <tr>
+                    <th>Instance</th>
+                    <th>Uptime</th>
+                    <th title="Requests per minute">Per min</th>
+                    <th>Avg (ms)</th>
+                    <th>p95 (ms)</th>
+                    <th>Errors</th>
+                    <th title="Average heap used, against its limit">Heap</th>
+                    <th title="Average share of all CPUs">CPU</th>
+                    <th>Threads</th>
+                    <th title="Garbage collection pauses per minute">GC (ms/min)</th>
+                    <th>Versions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${instances}" th:classappend="${i.active ? '' : 'stopped'}">
+                    <td class="instance-name">
+                        <span class="dot" th:classappend="${i.active ? 'good' : 'bad'}"
+                              th:title="${(i.active ? 'Running' : 'Stopped') + ', last data ' + #temporals.format(i.lastSeen, 'd MMM yyyy, HH:mm:ss')}"></span>
+                        <div>
+                            <a data-panel th:text="${i.displayName()}" th:title="${i.instance}"
+                               th:href="@{/dashboard/services/{id}/instances/details(id=${service.id},instance=${i.instance})} + '&' + ${range.query}"></a>
+                            <small class="empty">
+                                <span th:text="${i.ip ?: 'IP unknown'}"></span><span th:if="${i.pid}" th:text="${' · PID ' + i.pid}"></span><span
+                                    th:if="${i.hostname != null && i.hostname != i.name}" th:text="${' · ' + i.hostname}"></span>
+                            </small>
+                        </div>
+                    </td>
+                    <td th:text="${i.uptime() ?: 'Stopped'}"
+                        th:title="${i.startedAt == null ? null : 'Started ' + #temporals.format(i.startedAt, 'd MMM yyyy, HH:mm')}"></td>
+                    <td th:text="${#numbers.formatDecimal(i.requestsPerMinute, 1, 1)}"></td>
+                    <td th:text="${i.avgMs == null ? '–' : #numbers.formatDecimal(i.avgMs, 1, 1)}"></td>
+                    <td th:text="${i.p95Ms == null ? '–' : #numbers.formatDecimal(i.p95Ms, 1, 1)}"></td>
+                    <td th:text="${i.errorPercent == null ? '–' : #numbers.formatDecimal(i.errorPercent, 1, 1) + '%'}"></td>
+                    <td>
+                        <th:block th:if="${i.heapPercent() != null}">
+                            <div class="meter" th:title="${#numbers.formatDecimal(i.heapPercent(), 1, 0) + '% of the limit'}">
+                                <div th:style="${'width:' + #numbers.formatDecimal(i.heapPercent(), 1, 1, 'POINT') + '%'}"
+                                     th:classappend="${i.heapPercent() >= 85 ? 'bad' : (i.heapPercent() >= 70 ? 'warning' : '')}"></div>
+                            </div>
+                            <small th:text="${#numbers.formatDecimal(i.heapUsedMb, 1, 0) + ' / ' + #numbers.formatDecimal(i.heapMaxMb, 1, 0) + ' MB'}"></small>
+                        </th:block>
+                        <th:block th:if="${i.heapPercent() == null}">–</th:block>
+                    </td>
+                    <td th:text="${i.cpuPercent == null ? '–' : #numbers.formatDecimal(i.cpuPercent, 1, 1) + '%'}"></td>
+                    <td th:text="${i.threads == null ? '–' : #numbers.formatDecimal(i.threads, 1, 0)}"></td>
+                    <td th:text="${i.gcMillisPerMinute == null ? '–' : #numbers.formatDecimal(i.gcMillisPerMinute, 1, 0)}"></td>
+                    <td>
+                        <th:block th:if="${i.jvmVersion != null}">
+                            <span th:text="${'Java ' + i.jvmVersion}" th:title="${i.jvmVersion}" class="truncate"></span>
+                            <small class="empty" th:text="${'Agent ' + i.agentVersion}"></small>
+                        </th:block>
+                        <span class="empty" th:if="${i.jvmVersion == null}" title="Started by an older agent">–</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="empty" th:if="${instances.isEmpty()}">No instances ran in this period.</p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
+<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
+
+</body>
+</html>

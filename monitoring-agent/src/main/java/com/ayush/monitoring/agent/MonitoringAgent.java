@@ -7,7 +7,8 @@ public class MonitoringAgent {
 
     public static void premain(String args, Instrumentation inst) {
         try {
-            AgentConfig config = AgentConfig.parse(args, System.getenv("MONITORING_API_KEY"));
+            AgentConfig config = AgentConfig.parse(args, System.getenv("MONITORING_API_KEY"),
+                    System.getenv("MONITORING_INSTANCE_NAME"));
             log("loaded for app '" + config.app() + "', server " + config.server());
 
             TrafficMetrics.configure(config.clientIp());

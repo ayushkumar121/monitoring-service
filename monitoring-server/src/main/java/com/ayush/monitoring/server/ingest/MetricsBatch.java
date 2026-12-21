@@ -11,7 +11,7 @@ import java.util.List;
  * What an agent sends every 10 seconds. Older agents don't send queries, errors, logs, jvm, traffic or
  * transactions.
  */
-public record MetricsBatch(String service, String instance, long windowStart,
+public record MetricsBatch(String service, String instance, InstanceInfo instanceInfo, long windowStart,
                            List<Endpoint> endpoints, List<Query> queries, List<Error> errors, List<Log> logs,
                            Jvm jvm, Traffic traffic, List<Transaction> transactions) {
 
@@ -131,6 +131,22 @@ public record MetricsBatch(String service, String instance, long windowStart,
         }
     }
 
+    /**
+     * The running copy of the app, as its agent describes it. Not sent by older agents or with logs.
+     *
+     * @param ip        null if the agent couldn't find one
+     * @param startedAt when the JVM started, in epoch milliseconds
+     */
+    public record InstanceInfo(String name, String hostname, String ip, long pid, String jvmVersion,
+                               String agentVersion, long startedAt) {
+
+        boolean isValid() {
+            return hasLength(name, 255) && hasLength(hostname, 255)
+                    && (ip == null || IpAddresses.isValid(ip))
+                    && pid >= 0 && hasLength(jvmVersion, 100) && hasLength(agentVersion, 50) && startedAt > 0;
+        }
+    }
+
     public record Jvm(long heapUsed, long heapMax, long nonHeapUsed, int threads,
                       long gcCount, long gcMillis, Double cpuPercent) {}
 
@@ -162,6 +178,7 @@ public record MetricsBatch(String service, String instance, long windowStart,
 
     public boolean isValid() {
         return hasLength(service, 100) && hasLength(instance, 36) && windowStart > 0
+                && (instanceInfo == null || instanceInfo.isValid())
                 && endpoints.size() <= MAX_ITEMS && endpoints.stream().allMatch(e -> e != null && e.isValid())
                 && queries.size() <= MAX_ITEMS && queries.stream().allMatch(q -> q != null && q.isValid())
                 && errors.size() <= MAX_ITEMS && errors.stream().allMatch(e -> e != null && e.isValid())

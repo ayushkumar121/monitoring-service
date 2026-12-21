@@ -5,6 +5,7 @@ import com.ayush.monitoring.server.apm.ErrorRepository;
 import com.ayush.monitoring.server.apm.JvmRepository;
 import com.ayush.monitoring.server.apm.QueryRepository;
 import com.ayush.monitoring.server.apm.TransactionRepository;
+import com.ayush.monitoring.server.instances.InstanceRepository;
 import com.ayush.monitoring.server.logs.LogLevel;
 import com.ayush.monitoring.server.logs.LogRepository;
 import com.ayush.monitoring.server.service.ServiceRepository;
@@ -25,6 +26,7 @@ class IngestService {
     private final TrafficRepository traffic;
     private final TransactionRepository transactions;
     private final LogRepository logs;
+    private final InstanceRepository instances;
 
     /** Returns the log level set on the dashboard for the service. */
     LogLevel save(long namespaceId, MetricsBatch batch) {
@@ -38,6 +40,7 @@ class IngestService {
         traffic.save(serviceId, batch);
         transactions.save(serviceId, batch);
         logs.save(serviceId, batch, service.logLevel());
+        instances.save(serviceId, batch);
         services.markSeen(serviceId);
         return service.logLevel();
     }

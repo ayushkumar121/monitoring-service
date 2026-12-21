@@ -8,10 +8,12 @@ import java.util.Map;
  *
  * @param clientIp how to find client addresses. Set with {@code trusted-proxies=203.0.113.7;198.51.100.0/24}
  *                 and {@code ip-addresses=shortened}
+ * @param instanceName what the dashboard calls this copy of the app, or null for its hostname. Set with
+ *                     {@code instance-name=orders-1} or MONITORING_INSTANCE_NAME
  */
-record AgentConfig(String server, String app, String key, ClientIp clientIp) {
+record AgentConfig(String server, String app, String key, ClientIp clientIp, String instanceName) {
 
-    static AgentConfig parse(String args, String envKey) {
+    static AgentConfig parse(String args, String envKey, String envInstanceName) {
         Map<String, String> values = new HashMap<>();
         for (String pair : (args == null ? "" : args).split(",")) {
             int eq = pair.indexOf('=');
@@ -26,7 +28,8 @@ record AgentConfig(String server, String app, String key, ClientIp clientIp) {
                 "missing API key, set MONITORING_API_KEY or the 'key' argument");
 
         return new AgentConfig(server.replaceAll("/+$", ""), app, key,
-                new ClientIp(values.get("trusted-proxies"), "shortened".equalsIgnoreCase(values.get("ip-addresses"))));
+                new ClientIp(values.get("trusted-proxies"), "shortened".equalsIgnoreCase(values.get("ip-addresses"))),
+                values.getOrDefault("instance-name", envInstanceName));
     }
 
     private static String required(String value, String message) {
