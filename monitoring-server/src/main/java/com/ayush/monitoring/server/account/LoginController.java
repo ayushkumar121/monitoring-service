@@ -7,9 +7,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.security.Principal;
 
-/** Shows the login page. Spring Security handles the form itself. */
+/** The way in: the root address and the login page. Spring Security handles the login form itself. */
 @Controller
 public class LoginController {
+
+    /** The dashboard sends visitors who aren't logged in on to the login page. */
+    @GetMapping("/")
+    public String getRoot() {
+        return "redirect:/dashboard";
+    }
 
     @GetMapping("/login")
     public String getPage(@RequestParam(name = "error", required = false) String error,

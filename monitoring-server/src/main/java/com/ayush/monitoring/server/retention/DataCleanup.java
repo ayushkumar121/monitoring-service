@@ -1,5 +1,7 @@
 package com.ayush.monitoring.server.retention;
 
+import com.ayush.monitoring.server.service.Retention;
+import com.ayush.monitoring.server.service.ServiceRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,12 +18,13 @@ import java.util.concurrent.TimeUnit;
 class DataCleanup {
 
     private final RetentionRepository retentions;
+    private final ServiceRepository services;
 
     @Scheduled(initialDelay = 1, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
     void deleteOld() {
         for (long serviceId : retentions.findServiceIds()) {
             try {
-                Retention retention = retentions.find(serviceId);
+                Retention retention = services.findRetention(serviceId);
                 retentions.deleteApmBefore(serviceId, daysAgo(retention.apmDays()));
                 retentions.deleteTrafficBefore(serviceId, daysAgo(retention.trafficDays()));
                 retentions.deleteLogsBefore(serviceId, daysAgo(retention.logDays()));

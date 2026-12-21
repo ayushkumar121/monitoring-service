@@ -1,7 +1,7 @@
 package com.ayush.monitoring.server.traffic;
 
-import com.ayush.monitoring.server.metrics.SummaryCard;
-import com.ayush.monitoring.server.metrics.TimeRange;
+import com.ayush.monitoring.server.support.SummaryCard;
+import com.ayush.monitoring.server.web.TimeRange;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

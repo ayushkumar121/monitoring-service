@@ -1,9 +1,8 @@
 package com.ayush.monitoring.server.account;
 
-import com.ayush.monitoring.server.utils.PasswordRules;
+import com.ayush.monitoring.server.web.NotFoundException;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 
@@ -21,7 +19,7 @@ import java.security.Principal;
 @RequiredArgsConstructor
 public class SettingsController {
 
-    private final PasswordRepository users;
+    private final UserRepository users;
     private final PasswordEncoder passwords;
 
     @GetMapping
@@ -39,19 +37,19 @@ public class SettingsController {
                          HttpSession session,
                          Model model) {
         if (Boolean.TRUE.equals(model.getAttribute("serviceAccount"))) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            throw new NotFoundException();
         }
         String problem = findProblem(principal.getName(), current, password, repeated);
         if (problem != null) {
             model.addAttribute("problem", problem);
             return showPage(principal, model);
         }
-        users.change(principal.getName(), passwords.encode(password), session.getId());
+        users.changeOwnPassword(principal.getName(), passwords.encode(password), session.getId());
         return "redirect:/dashboard/settings?saved";
     }
 
     private String findProblem(String email, String current, String password, String repeated) {
-        if (!passwords.matches(current, users.findHash(email))) {
+        if (!passwords.matches(current, users.findLogin(email).orElseThrow().hashedPassword())) {
             return "The current password is wrong.";
         }
         if (!PasswordRules.isValid(password)) {

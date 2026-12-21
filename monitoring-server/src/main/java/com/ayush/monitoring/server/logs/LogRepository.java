@@ -1,7 +1,7 @@
 package com.ayush.monitoring.server.logs;
 
-import com.ayush.monitoring.server.metrics.MetricsBatch;
-import com.ayush.monitoring.server.metrics.TimeRange;
+import com.ayush.monitoring.server.ingest.MetricsBatch;
+import com.ayush.monitoring.server.web.TimeRange;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

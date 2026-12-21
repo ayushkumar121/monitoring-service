@@ -1,6 +1,7 @@
 package com.ayush.monitoring.server.config;
 
-import com.ayush.monitoring.server.filter.ApiKeyFilter;
+import com.ayush.monitoring.server.account.UserRepository;
+import com.ayush.monitoring.server.ingest.ApiKeyFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -51,14 +52,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    UserDetailsService users(JdbcClient jdbc) {
-        return email -> jdbc.sql("SELECT email, hashed_password, service_account FROM users WHERE email = ?")
-                .param(email)
-                .query((rs, n) -> User.withUsername(rs.getString("email"))
-                        .password(rs.getString("hashed_password"))
-                        .roles(rs.getBoolean("service_account") ? SERVICE_ACCOUNT : "USER")
+    UserDetailsService users(UserRepository users) {
+        return email -> users.findLogin(email)
+                .map(login -> User.withUsername(login.email())
+                        .password(login.hashedPassword())
+                        .roles(login.serviceAccount() ? SERVICE_ACCOUNT : "USER")
                         .build())
-                .optional()
                 .orElseThrow(() -> new UsernameNotFoundException(email));
     }
 

@@ -1,6 +1,7 @@
 package com.ayush.monitoring.server.admin;
 
-import com.ayush.monitoring.server.utils.PasswordRules;
+import com.ayush.monitoring.server.account.PasswordRules;
+import com.ayush.monitoring.server.account.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,5 +1,9 @@
 package com.ayush.monitoring.server.admin;
 
+import com.ayush.monitoring.server.account.UserRepository;
+import com.ayush.monitoring.server.support.Names;
+import com.ayush.monitoring.server.support.Secrets;
+import com.ayush.monitoring.server.web.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,8 +26,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AdminController {
 
-    private static final int MAX_NAME_LENGTH = 100;
-
     private final UserRepository users;
     private final NamespaceRepository namespaces;
     private final PasswordEncoder passwords;
@@ -36,12 +38,12 @@ public class AdminController {
 
     @PostMapping("/users")
     public String createUser(@RequestParam("name") String name, @RequestParam("email") String email, Model model) {
-        String userName = validName(name);
+        String userName = Names.valid(name);
         String userEmail = email.strip();
         if (!Emails.isValid(userEmail)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid email");
         }
-        String password = PasswordGenerator.generate();
+        String password = Secrets.password();
         if (users.create(userName, userEmail, passwords.encode(password))) {
             addPassword(model, userEmail, password);
         } else {
@@ -52,8 +54,8 @@ public class AdminController {
 
     @PostMapping("/users/{id}/password")
     public String resetPassword(@PathVariable("id") long id, Model model) {
-        String password = PasswordGenerator.generate();
-        String email = users.changePassword(id, passwords.encode(password)).orElseThrow(AdminController::notFound);
+        String password = Secrets.password();
+        String email = users.changePassword(id, passwords.encode(password)).orElseThrow(NotFoundException::new);
         addPassword(model, email, password);
         return getUsers(model);
     }
@@ -61,7 +63,7 @@ public class AdminController {
     @PostMapping("/users/{id}/delete")
     public String deleteUser(@PathVariable("id") long id) {
         if (!users.delete(id)) {
-            throw notFound();
+            throw new NotFoundException();
         }
         return "redirect:/dashboard/admin/users";
     }
@@ -74,7 +76,7 @@ public class AdminController {
 
     @PostMapping("/namespaces")
     public String createNamespace(@RequestParam("name") String name, Model model) {
-        String namespace = validName(name);
+        String namespace = Names.valid(name);
         if (!namespaces.create(namespace)) {
             model.addAttribute("problem", "There is already a namespace called " + namespace + ".");
             return getNamespaces(model);
@@ -86,7 +88,7 @@ public class AdminController {
     public String getNamespace(@PathVariable("id") long id, Model model) {
         List<MemberView> members = namespaces.findMembers(id);
         Set<Long> memberIds = members.stream().map(MemberView::userId).collect(Collectors.toSet());
-        model.addAttribute("namespace", namespaces.find(id).orElseThrow(AdminController::notFound));
+        model.addAttribute("namespace", namespaces.find(id).orElseThrow(NotFoundException::new));
         model.addAttribute("members", members);
         model.addAttribute("others", users.findAll().stream().filter(u -> !memberIds.contains(u.id())).toList());
         model.addAttribute("roles", Role.values());
@@ -120,17 +122,5 @@ public class AdminController {
     private static void addPassword(Model model, String email, String password) {
         model.addAttribute("passwordEmail", email);
         model.addAttribute("newPassword", password);
-    }
-
-    private static String validName(String name) {
-        String stripped = name.strip();
-        if (stripped.isEmpty() || stripped.length() > MAX_NAME_LENGTH) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "name must be 1-100 characters");
-        }
-        return stripped;
-    }
-
-    private static ResponseStatusException notFound() {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 }
