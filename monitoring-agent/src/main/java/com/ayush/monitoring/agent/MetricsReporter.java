@@ -144,7 +144,8 @@ class MetricsReporter implements Runnable {
                 + ",\"type\":" + ServerClient.quote(t.errorType)
                 + ",\"message\":" + (t.errorMessage == null ? "null" : ServerClient.quote(t.errorMessage)) + "}";
         String segments = t.segments.stream()
-                .map(s -> "{\"sql\":" + ServerClient.quote(s.sql)
+                .map(s -> "{\"kind\":" + ServerClient.quote(s.kind)
+                        + ",\"name\":" + ServerClient.quote(s.name)
                         + ",\"offsetMicros\":" + s.offsetMicros
                         + ",\"durationMicros\":" + s.durationMicros
                         + ",\"endMicros\":" + s.endMicros
@@ -159,6 +160,8 @@ class MetricsReporter implements Runnable {
                 + ",\"status\":" + t.status
                 + ",\"dbCalls\":" + t.dbCalls
                 + ",\"dbMicros\":" + t.dbMicros
+                + ",\"externalCalls\":" + t.externalCalls
+                + ",\"externalMicros\":" + t.externalMicros
                 + ",\"truncated\":" + t.truncated
                 + ",\"error\":" + error
                 + ",\"segments\":" + segments + "}";

@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Transactions: one request, or one run of a scheduled or async method, with the queries it ran and
- * the error it ended with. Their counts and durations go to {@link RequestMetrics}; a few of them are
+ * Transactions: one request, or one run of a scheduled or async method, with the queries and outgoing
+ * HTTP calls it made and the error it ended with. Their counts and durations go to {@link RequestMetrics}; a few of them are
  * kept whole as traces. Public because code inlined into Spring and the app calls it.
  *
  * <p>A transaction follows its thread. Queries run on other threads, such as in a CompletableFuture,
@@ -19,7 +19,11 @@ public final class TransactionTracer {
     /** Method name used for scheduled and async methods, which have no HTTP method. */
     static final String BACKGROUND = "JOB";
 
-    /** Database calls kept per trace. Later ones are only counted. */
+    /** What a segment is: a database query or an outgoing HTTP call. */
+    static final String DB = "DB";
+    static final String HTTP = "HTTP";
+
+    /** Database and HTTP calls kept per trace. Later ones are only counted. */
     static final int MAX_SEGMENTS = 200;
 
     /** Per minute: the slowest trace of up to this many transactions, and up to this many failed ones. */
@@ -47,6 +51,8 @@ public final class TransactionTracer {
         long durationMicros;
         long dbCalls;
         long dbMicros;
+        long externalCalls;
+        long externalMicros;
         boolean truncated;
         String errorFingerprint;
         String errorType;
@@ -57,17 +63,22 @@ public final class TransactionTracer {
         }
     }
 
-    /** One database call, or several identical ones in a row, such as the queries of an N+1 loop. */
+    /**
+     * One database or HTTP call, or several identical ones in a row, such as the queries of an N+1 loop.
+     * The name is the SQL, or the method and URL.
+     */
     static final class Segment {
-        final String sql;
+        final String kind;
+        final String name;
         final long offsetMicros;
         long durationMicros;
         long endMicros;
         long count;
         long errors;
 
-        Segment(String sql, long offsetMicros) {
-            this.sql = sql;
+        Segment(String kind, String name, long offsetMicros) {
+            this.kind = kind;
+            this.name = name;
             this.offsetMicros = offsetMicros;
         }
     }
@@ -149,26 +160,41 @@ public final class TransactionTracer {
         finish(trace, BACKGROUND, name, status, duration, error, fingerprint);
     }
 
-    // ---- Queries, from JDBC drivers ----
+    // ---- Queries from JDBC drivers, and calls from HTTP clients ----
 
     /** Adds a finished query to the thread's transaction, if it has one. */
     static void query(String sql, long startNanos, long durationNanos, boolean error) {
         Trace trace = CURRENT.get();
-        if (trace == null) {
-            return;
+        if (trace != null) {
+            long micros = Math.max(0, durationNanos / 1_000);
+            trace.dbCalls++;
+            trace.dbMicros += micros;
+            addSegment(trace, DB, sql, startNanos, micros, error);
         }
-        long micros = Math.max(0, durationNanos / 1_000);
-        trace.dbCalls++;
-        trace.dbMicros += micros;
+    }
+
+    /** Adds a finished HTTP call to the thread's transaction, if it has one. */
+    static void external(String name, long startNanos, long durationNanos, boolean error) {
+        Trace trace = CURRENT.get();
+        if (trace != null) {
+            long micros = Math.max(0, durationNanos / 1_000);
+            trace.externalCalls++;
+            trace.externalMicros += micros;
+            addSegment(trace, HTTP, name, startNanos, micros, error);
+        }
+    }
+
+    private static void addSegment(Trace trace, String kind, String name, long startNanos, long micros,
+                                   boolean error) {
 
         List<Segment> segments = trace.segments;
         Segment last = segments.isEmpty() ? null : segments.get(segments.size() - 1);
         long offset = Math.max(0, (startNanos - trace.startNanos) / 1_000);
         Segment segment;
-        if (last != null && last.sql.equals(sql)) {
+        if (last != null && last.kind.equals(kind) && last.name.equals(name)) {
             segment = last;
         } else if (segments.size() < MAX_SEGMENTS) {
-            segment = new Segment(sql, offset);
+            segment = new Segment(kind, name, offset);
             segments.add(segment);
         } else {
             trace.truncated = true;

@@ -33,8 +33,13 @@
         <h3>Errors per minute</h3>
         <div class="chart"><canvas data-series="perMinute:Errors" data-max="4" data-color="#ec4647" role="img" aria-label="Errors per minute"></canvas></div>
 
-        <h3>Latest transactions with this error</h3>
-        <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
+        <div th:attr="data-rows=${tracesJson}, data-name=${service.fullName + ' ' + error.shortType + ' traces'}">
+            <div class="section-header">
+                <h3>Latest transactions with this error</h3>
+                <button th:replace="~{fragments/charts :: download(${traces.isEmpty()})}"></button>
+            </div>
+            <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
+        </div>
 
         <th:block th:unless="${error.stackTrace.isEmpty()}">
             <h3>Stack trace</h3>

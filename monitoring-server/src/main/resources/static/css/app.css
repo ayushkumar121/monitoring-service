@@ -608,6 +608,10 @@ dd.long {
     margin-top: 2rem;
 }
 
+.section-header h3 {
+    margin: 0;
+}
+
 .side-panel .page-header {
     margin-top: 0;
 }
@@ -794,6 +798,17 @@ dd.long {
 
 .waterfall-bar.db {
     background: #4a7fd4;
+}
+
+.waterfall-bar.http {
+    background: #d4892a;
+}
+
+.waterfall-name .kind {
+    margin-right: 0.4rem;
+    color: #b06a14;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .waterfall-bar.failed {

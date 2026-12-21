@@ -3,6 +3,8 @@ package com.ayush.monitoring.demo.server.metrics;
 import com.ayush.monitoring.demo.server.logs.LogLevel;
 import com.ayush.monitoring.demo.server.traffic.IpAddresses;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.util.List;
 
 /**
@@ -83,14 +85,14 @@ public record MetricsBatch(String service, String instance, long windowStart,
      * @param truncated whether there were more database calls than segments
      */
     public record Transaction(String id, String method, String route, long start, long durationMicros, int status,
-                              long dbCalls, long dbMicros, boolean truncated, TraceError error,
-                              List<Segment> segments) {
+                              long dbCalls, long dbMicros, long externalCalls, long externalMicros,
+                              boolean truncated, TraceError error, List<Segment> segments) {
 
         boolean isValid() {
             return id != null && id.matches("[0-9a-f]{32}")
                     && hasLength(method, 10) && hasLength(route, 255)
                     && start > 0 && durationMicros >= 0 && status >= 100 && status <= 999
-                    && dbCalls >= 0 && dbMicros >= 0
+                    && dbCalls >= 0 && dbMicros >= 0 && externalCalls >= 0 && externalMicros >= 0
                     && (error == null || error.isValid())
                     && segments != null && segments.size() <= MAX_SEGMENTS
                     && segments.stream().allMatch(s -> s != null && s.isValid());
@@ -107,13 +109,24 @@ public record MetricsBatch(String service, String instance, long windowStart,
     }
 
     /**
-     * A database call, or identical calls in a row, such as an N+1 loop's. Times are from the start
-     * of the transaction.
+     * A database or outgoing HTTP call, or identical calls in a row, such as an N+1 loop's. Times are
+     * from the start of the transaction.
+     *
+     * @param kind DB or HTTP. Null in traces saved before HTTP calls were traced, which are all DB
+     * @param name the SQL, or the HTTP method and URL. Called sql in those older traces
      */
-    public record Segment(String sql, long offsetMicros, long durationMicros, long endMicros, long count, long errors) {
+    public record Segment(String kind, @JsonAlias("sql") String name, long offsetMicros, long durationMicros,
+                          long endMicros, long count, long errors) {
+
+        public static final String DB = "DB";
+        public static final String HTTP = "HTTP";
+
+        public Segment {
+            kind = kind == null ? DB : kind;
+        }
 
         boolean isValid() {
-            return hasLength(sql, 1_000) && offsetMicros >= 0 && durationMicros >= 0 && endMicros >= offsetMicros
+            return (DB.equals(kind) || HTTP.equals(kind)) && hasLength(name, 1_000) && offsetMicros >= 0 && durationMicros >= 0 && endMicros >= offsetMicros
                     && count > 0 && errors >= 0 && errors <= count;
         }
     }

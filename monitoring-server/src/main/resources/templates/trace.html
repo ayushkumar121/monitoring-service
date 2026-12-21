@@ -24,6 +24,12 @@
         <dd th:text="${trace.dbCalls + (trace.dbCalls == 1 ? ' call, ' : ' calls, ')
                      + #numbers.formatDecimal(trace.dbMs, 1, 1) + ' ms ('
                      + #numbers.formatDecimal(trace.dbPercent(), 1, 0) + '% of the time)'}"></dd>
+        <th:block th:if="${trace.externalCalls > 0}">
+            <dt>HTTP calls</dt>
+            <dd th:text="${trace.externalCalls + (trace.externalCalls == 1 ? ' call, ' : ' calls, ')
+                         + #numbers.formatDecimal(trace.externalMs, 1, 1) + ' ms ('
+                         + #numbers.formatDecimal(trace.externalPercent(), 1, 0) + '% of the time)'}"></dd>
+        </th:block>
         <th:block th:if="${trace.errorType}">
             <dt>Error</dt>
             <dd>
@@ -35,7 +41,11 @@
         </th:block>
     </dl>
 
-    <h3>Timeline</h3>
+    <section th:attr="data-rows=${timelineJson}, data-name=${service.fullName + ' trace ' + trace.traceId}">
+    <div class="section-header">
+        <h3>Timeline</h3>
+        <button th:replace="~{fragments/charts :: download(false)}"></button>
+    </div>
     <div class="waterfall" role="table" aria-label="What happened during the transaction">
         <div class="waterfall-row total" role="row">
             <div class="waterfall-name" role="cell">
@@ -47,18 +57,20 @@
             <div class="waterfall-time" role="cell" th:text="${#numbers.formatDecimal(trace.durationMs, 1, 1)} + ' ms'"></div>
         </div>
         <div class="waterfall-row" role="row" th:each="s : ${trace.segments}" th:classappend="${s.repeated() ? 'repeated' : ''}">
-            <div class="waterfall-name" role="cell" th:title="${s.sql}">
+            <div class="waterfall-name" role="cell" th:title="${s.name}">
                 <span th:replace="~{fragments/metrics-tables :: verb(${s.verb()})}"></span>
+                <span class="kind" th:if="${s.http()}">HTTP</span>
                 <a th:if="${s.queryId}" th:text="${s.target()}"
                    th:href="@{/dashboard/services/{id}/queries/{queryId}(id=${service.id},queryId=${s.queryId})} + '?' + ${range.query}"></a>
                 <span th:unless="${s.queryId}" th:text="${s.target()}"></span>
                 <span class="badge warning" th:if="${s.repeated()}" th:text="'×' + ${s.count}"
-                      title="The same query ran this many times in a row, as in an N+1 loop"></span>
-                <span class="badge bad" th:if="${s.errors > 0}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"></span>
-                <small class="empty" th:text="${s.sql}"></small>
+                      th:title="${s.http() ? 'The same call was made this many times in a row' : 'The same query ran this many times in a row, as in an N+1 loop'}"></span>
+                <span class="badge bad" th:if="${s.errors > 0}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"
+                      th:title="${s.http() ? 'An exception, or a status of 400 or more' : null}"></span>
+                <small class="empty" th:text="${s.detail()}"></small>
             </div>
             <div class="waterfall-track" role="cell">
-                <div class="waterfall-bar db" th:classappend="${s.errors > 0 ? 'failed' : ''}"
+                <div class="waterfall-bar" th:classappend="${(s.http() ? 'http' : 'db') + (s.errors > 0 ? ' failed' : '')}"
                      th:style="'left: ' + ${#numbers.formatDecimal(s.leftPercent, 1, 2, 'POINT')} + '%; width: ' + ${#numbers.formatDecimal(s.widthPercent, 1, 2, 'POINT')} + '%'"
                      th:title="'Starts at ' + ${#numbers.formatDecimal(s.offsetMs, 1, 1)} + ' ms'"></div>
             </div>
@@ -76,14 +88,17 @@
             </details>
         </div>
     </div>
-    <p class="empty" th:if="${trace.segments.isEmpty()}">No database calls in this transaction.</p>
-    <p class="empty" th:if="${trace.truncated}">Only the first 200 different database calls are shown. The totals above include all of them.</p>
+    <p class="empty" th:if="${trace.segments.isEmpty()}">No database or HTTP calls in this transaction.</p>
+    <p class="empty" th:if="${trace.truncated}">Only the first 200 different calls are shown. The totals above include all of them.</p>
     <p class="empty" th:unless="${trace.segments.isEmpty()}">
-        Time outside the database: <span th:text="${#numbers.formatDecimal(trace.appMs(), 1, 1)}"></span> ms
+        Time in the app itself: <span th:text="${#numbers.formatDecimal(trace.appMs(), 1, 1)}"></span> ms
     </p>
+    </section>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/download.js}"></script>
 
 </body>
 </html>

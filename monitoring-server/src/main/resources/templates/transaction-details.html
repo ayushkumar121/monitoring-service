@@ -21,9 +21,14 @@
         </div>
         <th:block th:replace="~{fragments/charts :: latency(${method == 'JOB' ? 'Runs per minute' : 'Requests per minute'})}"></th:block>
 
-        <h3>Slowest traces</h3>
-        <small class="empty">Each app instance keeps the slowest of each minute, and ones that failed.</small>
-        <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
+        <div th:attr="data-rows=${tracesJson}, data-name=${service.fullName + ' ' + method + ' ' + route + ' traces'}">
+            <div class="section-header">
+                <h3>Slowest traces</h3>
+                <button th:replace="~{fragments/charts :: download(${traces.isEmpty()})}"></button>
+            </div>
+            <small class="empty">Each app instance keeps the slowest of each minute, and ones that failed.</small>
+            <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
+        </div>
     </section>
 </main>
 

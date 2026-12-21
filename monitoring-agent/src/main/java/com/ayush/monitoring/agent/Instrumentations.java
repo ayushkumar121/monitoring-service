@@ -37,6 +37,7 @@ class Instrumentations {
     private static final String DISPATCHER_SERVLET = "org.springframework.web.servlet.DispatcherServlet";
     private static final String LOGBACK = "ch.qos.logback.classic.Logger";
     private static final String LOG4J = "org.apache.logging.log4j.core.Logger";
+    private static final String HTTP_CLIENT = "org.springframework.http.client.AbstractClientHttpRequest";
     private static final String JDBC_LABEL = "JDBC query metrics";
     private static final String SCHEDULED = "org.springframework.scheduling.annotation.Scheduled";
     private static final String ASYNC = "org.springframework.scheduling.annotation.Async";
@@ -44,6 +45,7 @@ class Instrumentations {
     /** The main class of each instrumentation, and what it collects. */
     private static final Map<String, String> LABELS = Map.of(
             DISPATCHER_SERVLET, "Spring MVC request metrics",
+            HTTP_CLIENT, "outgoing HTTP calls (RestTemplate, RestClient)",
             LOGBACK, "Logback lines",
             LOG4J, "Log4j lines");
 
@@ -77,6 +79,7 @@ class Instrumentations {
                 .with(new Listener());
         builder = springMvc(builder);
         builder = jdbc(builder);
+        builder = httpClient(builder);
         builder = backgroundErrors(builder);
         builder = backgroundTransactions(builder);
         builder = logging(builder);
@@ -128,6 +131,18 @@ class Instrumentations {
                 .type(JDBC_CONNECTION)
                 .transform(advice()
                         .advice(prepare, "com.ayush.monitoring.agent.PrepareAdvice"));
+    }
+
+    /**
+     * Times outgoing HTTP calls made with Spring's RestTemplate and RestClient, whichever library sends
+     * them. Every request of theirs, including ones wrapped by interceptors, runs this method.
+     */
+    private static AgentBuilder httpClient(AgentBuilder builder) {
+        return builder
+                .type(named(HTTP_CLIENT))
+                .transform(advice()
+                        .advice(named("execute").and(takesNoArguments()),
+                                "com.ayush.monitoring.agent.HttpClientAdvice"));
     }
 
     /** Records exceptions from @Scheduled and @Async methods, which Spring only logs. */

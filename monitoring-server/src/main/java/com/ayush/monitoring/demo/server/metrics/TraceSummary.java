@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
  * @param errorType null if it didn't end with an exception
  */
 public record TraceSummary(String traceId, String method, String route, LocalDateTime startedAt, double durationMs,
-                           int status, long dbCalls, double dbMs, String errorType) {
+                           int status, long dbCalls, double dbMs, long externalCalls, double externalMs,
+                           String errorType) {
 
     public boolean failed() {
         return status >= 500 || errorType != null;

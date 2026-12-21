@@ -50,6 +50,8 @@
             <th>Status</th>
             <th>DB calls</th>
             <th>DB time (ms)</th>
+            <th>HTTP calls</th>
+            <th>HTTP time (ms)</th>
             <th>Error</th>
         </tr>
         </thead>
@@ -61,6 +63,8 @@
             <td><span class="badge" th:classappend="${t.failed() ? 'bad' : 'good'}" th:text="${t.method == 'JOB' ? (t.failed() ? 'Failed' : 'OK') : t.status}"></span></td>
             <td th:text="${t.dbCalls}"></td>
             <td th:text="${#numbers.formatDecimal(t.dbMs, 1, 1)}"></td>
+            <td th:text="${t.externalCalls}"></td>
+            <td th:text="${#numbers.formatDecimal(t.externalMs, 1, 1)}"></td>
             <td th:text="${t.shortErrorType() ?: ''}" th:title="${t.errorType}"></td>
         </tr>
         </tbody>

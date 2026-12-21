@@ -12,6 +12,8 @@ import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.SummaryService;
 import com.ayush.monitoring.demo.server.metrics.TimeRange;
 import com.ayush.monitoring.demo.server.metrics.TraceDetails;
+import com.ayush.monitoring.demo.server.metrics.TraceSegment;
+import com.ayush.monitoring.demo.server.metrics.TraceSummary;
 import com.ayush.monitoring.demo.server.metrics.TransactionRepository;
 import com.ayush.monitoring.demo.server.retention.Retention;
 import com.ayush.monitoring.demo.server.retention.RetentionRepository;
@@ -34,7 +36,9 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.security.Principal;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -210,7 +214,7 @@ public class DashboardController {
         model.addAttribute("method", method);
         model.addAttribute("route", route);
         model.addAttribute("points", json.writeValueAsString(metrics.findPoints(id, method, route, range)));
-        model.addAttribute("traces", transactions.findSlowest(id, method, route, range, TRACES));
+        addTraces(model, transactions.findSlowest(id, method, route, range, TRACES));
         return inPanel ? "transaction-details :: panel" : "transaction-details";
     }
 
@@ -226,7 +230,41 @@ public class DashboardController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         model.addAttribute("trace", trace);
+        model.addAttribute("timelineJson", json.writeValueAsString(timeline(trace)));
         return "trace";
+    }
+
+    /** The rows of a trace's timeline, for its CSV download: the transaction, its calls, then its error. */
+    private static List<Map<String, Object>> timeline(TraceDetails trace) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        rows.add(timelineRow("TRANSACTION", trace.method() + " " + trace.route(), 0.0, trace.durationMs(), 1,
+                trace.failed() ? 1 : 0));
+        for (TraceSegment s : trace.segments()) {
+            rows.add(timelineRow(s.kind(), s.name(), s.offsetMs(), s.durationMs(), s.count(), s.errors()));
+        }
+        if (trace.errorType() != null) {
+            String message = trace.errorMessage() == null ? "" : ": " + trace.errorMessage();
+            rows.add(timelineRow("ERROR", trace.errorType() + message, null, null, 1, 1));
+        }
+        return rows;
+    }
+
+    private static Map<String, Object> timelineRow(String kind, String name, Double startsAtMs, Double durationMs,
+                                                   long calls, long failed) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("kind", kind);
+        row.put("name", name);
+        row.put("startsAtMs", startsAtMs);
+        row.put("durationMs", durationMs);
+        row.put("calls", calls);
+        row.put("failed", failed);
+        return row;
+    }
+
+    /** A table of traces, and the same rows for its CSV download. */
+    private void addTraces(Model model, List<TraceSummary> traces) {
+        model.addAttribute("traces", traces);
+        model.addAttribute("tracesJson", json.writeValueAsString(traces));
     }
 
     /** A full page, or just its charts when opened in the side panel. */
@@ -257,7 +295,7 @@ public class DashboardController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("error", error);
         model.addAttribute("points", json.writeValueAsString(errors.findPoints(errorId, range)));
-        model.addAttribute("traces", transactions.findWithError(id, error.fingerprint(), range, TRACES));
+        addTraces(model, transactions.findWithError(id, error.fingerprint(), range, TRACES));
         return inPanel ? "error-details :: panel" : "error-details";
     }
 

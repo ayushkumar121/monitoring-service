@@ -34,13 +34,15 @@ public class TransactionRepository {
     private static final String INSERT = """
             INSERT INTO transaction_traces
                 (service_id, trace_id, instance, window_start, method, route, status, duration_micros,
-                 db_calls, db_micros, error_fingerprint, error_type, error_message, segments, truncated)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 db_calls, db_micros, external_calls, external_micros,
+                 error_fingerprint, error_type, error_message, segments, truncated)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE id = id
             """;
 
     private static final String SUMMARY_COLUMNS = """
-            trace_id, method, route, window_start, duration_micros, status, db_calls, db_micros, error_type
+            trace_id, method, route, window_start, duration_micros, status, db_calls, db_micros,
+            external_calls, external_micros, error_type
             """;
 
     private final JdbcTemplate jdbc;
@@ -52,7 +54,7 @@ public class TransactionRepository {
             MetricsBatch.TraceError error = t.error();
             rows.add(new Object[]{
                     serviceId, t.id(), batch.instance(), t.start(), t.method(), t.route(), t.status(),
-                    t.durationMicros(), t.dbCalls(), t.dbMicros(),
+                    t.durationMicros(), t.dbCalls(), t.dbMicros(), t.externalCalls(), t.externalMicros(),
                     error == null ? null : error.fingerprint(),
                     error == null ? null : error.type(),
                     error == null ? null : error.message(),
@@ -106,6 +108,8 @@ public class TransactionRepository {
                             rs.getInt("status"),
                             rs.getLong("db_calls"),
                             rs.getLong("db_micros") / 1_000.0,
+                            rs.getLong("external_calls"),
+                            rs.getLong("external_micros") / 1_000.0,
                             hasErrorPage ? errorId : null,
                             rs.getString("error_type"),
                             rs.getString("error_message"),
@@ -123,7 +127,8 @@ public class TransactionRepository {
         return segments.stream().map(s -> {
             double left = 100.0 * s.offsetMicros() / total;
             double width = Math.max(MIN_BAR_PERCENT, 100.0 * (s.endMicros() - s.offsetMicros()) / total);
-            return new TraceSegment(s.sql(), queryIds.get(s.sql()), s.offsetMicros() / 1_000.0,
+            Long queryId = MetricsBatch.Segment.DB.equals(s.kind()) ? queryIds.get(s.name()) : null;
+            return new TraceSegment(s.kind(), s.name(), queryId, s.offsetMicros() / 1_000.0,
                     s.durationMicros() / 1_000.0, s.count(), s.errors(),
                     Math.min(left, 100 - MIN_BAR_PERCENT), Math.min(width, 100 - left));
         }).toList();
@@ -133,7 +138,7 @@ public class TransactionRepository {
     private Map<String, Long> findQueryIds(long serviceId, List<MetricsBatch.Segment> segments) {
         Map<String, String> sqlByHash = new HashMap<>();
         Set<String> sqls = new LinkedHashSet<>();
-        segments.forEach(s -> sqls.add(s.sql()));
+        segments.stream().filter(s -> MetricsBatch.Segment.DB.equals(s.kind())).forEach(s -> sqls.add(s.name()));
         sqls.forEach(sql -> sqlByHash.put(CryptoUtils.sha256(sql), sql));
         if (sqlByHash.isEmpty()) {
             return Map.of();
@@ -159,6 +164,8 @@ public class TransactionRepository {
             rs.getInt("status"),
             rs.getLong("db_calls"),
             rs.getLong("db_micros") / 1_000.0,
+            rs.getLong("external_calls"),
+            rs.getLong("external_micros") / 1_000.0,
             rs.getString("error_type"));
 
     private static LocalDateTime toLocal(long epochMs) {
