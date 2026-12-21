@@ -623,6 +623,11 @@ dd.long {
     margin-bottom: 0.5rem;
 }
 
+/* With no subtitle under it, the title lines up with the toolbar next to it */
+.page-header > .title {
+    margin-bottom: 0;
+}
+
 .icon-button {
     display: flex;
     align-items: center;

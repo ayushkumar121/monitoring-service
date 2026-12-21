@@ -6,10 +6,8 @@
 <nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
 
 <main th:attr="data-rows=${rowsJson}, data-name=${service.fullName + ' ' + kind.title}">
-    <p><a th:href="@{/dashboard/services/{id}/traffic(id=${service.id})} + '?' + ${range.query}">&larr; <span th:text="${service.fullName + ' traffic'}"></span></a></p>
-
     <div class="page-header">
-        <h1 th:text="${kind.title}"></h1>
+        <div th:replace="~{fragments/service :: back-title(@{/dashboard/services/{id}/traffic(id=${service.id})} + '?' + ${range.query}, 'Back to ' + ${service.fullName} + ' traffic', ${kind.title})}"></div>
         <div class="toolbar">
             <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
             <button th:replace="~{fragments/charts :: download(${rows.isEmpty()})}"></button>
