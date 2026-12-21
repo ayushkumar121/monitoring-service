@@ -129,7 +129,7 @@ public class TransactionRepository {
             double width = Math.max(MIN_BAR_PERCENT, 100.0 * (s.endMicros() - s.offsetMicros()) / total);
             Long queryId = MetricsBatch.Segment.DB.equals(s.kind()) ? queryIds.get(s.name()) : null;
             return new TraceSegment(s.kind(), s.name(), queryId, s.offsetMicros() / 1_000.0,
-                    s.durationMicros() / 1_000.0, s.count(), s.errors(),
+                    s.durationMicros() / 1_000.0, s.count(), s.errors(), s.status(),
                     Math.min(left, 100 - MIN_BAR_PERCENT), Math.min(width, 100 - left));
         }).toList();
     }

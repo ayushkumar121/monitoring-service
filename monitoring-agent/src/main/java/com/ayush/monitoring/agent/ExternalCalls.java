@@ -28,13 +28,16 @@ public final class ExternalCalls {
         return System.nanoTime();
     }
 
-    /** @param name null to ignore this call, as for nested ones */
-    public static void exit(String name, long startNanos, boolean error) {
+    /**
+     * @param name   null to ignore this call, as for nested ones
+     * @param status the response's status code, or 0 if there was no response
+     */
+    public static void exit(String name, long startNanos, int status, boolean error) {
         long duration = System.nanoTime() - startNanos;
         int[] depth = DEPTH.get();
         depth[0] = Math.max(0, depth[0] - 1);
         if (name != null) {
-            TransactionTracer.external(name, startNanos, duration, error);
+            TransactionTracer.external(name, startNanos, duration, status, error);
         }
     }
 

@@ -27,6 +27,6 @@ class HttpClientAdvice {
                 // Counted without a status.
             }
         }
-        ExternalCalls.exit(outermostName, start, thrown != null || status >= 400);
+        ExternalCalls.exit(outermostName, start, status, thrown != null || status >= 400);
     }
 }

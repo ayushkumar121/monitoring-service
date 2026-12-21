@@ -61,7 +61,10 @@
                     <span th:unless="${s.queryId}" th:text="${s.target()}"></span>
                     <span class="badge warning" th:if="${s.repeated()}" th:text="'×' + ${s.count}"
                           th:title="${s.http() ? 'The same call was made this many times in a row' : 'The same query ran this many times in a row, as in an N+1 loop'}"></span>
-                    <span class="badge bad" th:if="${s.errors > 0}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"
+                    <span class="badge" th:if="${s.hasStatus()}" th:classappend="${s.badStatus() ? 'bad' : 'good'}"
+                          th:text="${s.status == 0 ? 'No response' : s.status}"
+                          th:title="${s.status == 0 ? 'The call failed before a response came back' : 'Response status'}"></span>
+                    <span class="badge bad" th:if="${s.errors > 0 && !s.hasStatus()}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"
                           th:title="${s.http() ? 'An exception, or a status of 400 or more' : null}"></span>
                     <small class="empty" th:text="${s.detail()}"></small>
                 </div>

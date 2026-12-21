@@ -113,10 +113,12 @@ public record MetricsBatch(String service, String instance, InstanceInfo instanc
      * from the start of the transaction.
      *
      * @param kind DB or HTTP. Null in traces saved before HTTP calls were traced, which are all DB
-     * @param name the SQL, or the HTTP method and URL. Called sql in those older traces
+     * @param name   the SQL, or the HTTP method and URL. Called sql in those older traces
+     * @param status the response's status code for HTTP calls, 0 if there was no response. Null for queries,
+     *               and for calls from agents that didn't send it
      */
     public record Segment(String kind, @JsonAlias("sql") String name, long offsetMicros, long durationMicros,
-                          long endMicros, long count, long errors) {
+                          long endMicros, long count, long errors, Integer status) {
 
         public static final String DB = "DB";
         public static final String HTTP = "HTTP";
@@ -127,7 +129,8 @@ public record MetricsBatch(String service, String instance, InstanceInfo instanc
 
         boolean isValid() {
             return (DB.equals(kind) || HTTP.equals(kind)) && hasLength(name, 1_000) && offsetMicros >= 0 && durationMicros >= 0 && endMicros >= offsetMicros
-                    && count > 0 && errors >= 0 && errors <= count;
+                    && count > 0 && errors >= 0 && errors <= count
+                    && (status == null || (status >= 0 && status <= 999));
         }
     }
 

@@ -148,20 +148,21 @@ public class ApmController {
     /** The rows of a trace's timeline, for its CSV download: the transaction, its calls, then its error. */
     private static List<Map<String, Object>> timeline(TraceDetails trace) {
         List<Map<String, Object>> rows = new ArrayList<>();
+        Integer status = trace.background() ? null : trace.status();
         rows.add(timelineRow("TRANSACTION", trace.method() + " " + trace.route(), 0.0, trace.durationMs(), 1,
-                trace.failed() ? 1 : 0));
+                trace.failed() ? 1 : 0, status));
         for (TraceSegment s : trace.segments()) {
-            rows.add(timelineRow(s.kind(), s.name(), s.offsetMs(), s.durationMs(), s.count(), s.errors()));
+            rows.add(timelineRow(s.kind(), s.name(), s.offsetMs(), s.durationMs(), s.count(), s.errors(), s.status()));
         }
         if (trace.errorType() != null) {
             String message = trace.errorMessage() == null ? "" : ": " + trace.errorMessage();
-            rows.add(timelineRow("ERROR", trace.errorType() + message, null, null, 1, 1));
+            rows.add(timelineRow("ERROR", trace.errorType() + message, null, null, 1, 1, null));
         }
         return rows;
     }
 
     private static Map<String, Object> timelineRow(String kind, String name, Double startsAtMs, Double durationMs,
-                                                   long calls, long failed) {
+                                                   long calls, long failed, Integer status) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("kind", kind);
         row.put("name", name);
@@ -169,6 +170,7 @@ public class ApmController {
         row.put("durationMs", durationMs);
         row.put("calls", calls);
         row.put("failed", failed);
+        row.put("status", status);
         return row;
     }
 }

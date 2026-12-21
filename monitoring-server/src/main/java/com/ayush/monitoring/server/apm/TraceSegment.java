@@ -11,11 +11,12 @@ import java.util.regex.Pattern;
  * @param kind         DB or HTTP
  * @param name         the SQL, or the HTTP method and URL
  * @param queryId      the query's id on the queries page, or null for HTTP calls and deleted queries
+ * @param status       an HTTP call's status code, 0 if it got no response. Null for queries and older traces
  * @param leftPercent  where its bar starts, as a share of the transaction's time
  * @param widthPercent how long its bar is, as a share of the transaction's time
  */
 public record TraceSegment(String kind, String name, Long queryId, double offsetMs, double durationMs, long count,
-                           long errors, double leftPercent, double widthPercent) {
+                           long errors, Integer status, double leftPercent, double widthPercent) {
 
     /** "GET https://host/path", as the agent names HTTP calls. */
     private static final Pattern HTTP_CALL = Pattern.compile("(\\S+) (?:[a-z]+://)?([^/]*)(/.*)?");
@@ -49,6 +50,16 @@ public record TraceSegment(String kind, String name, Long queryId, double offset
         }
         Matcher call = HTTP_CALL.matcher(name);
         return call.matches() && call.group(3) != null ? call.group(3) : "/";
+    }
+
+    /** An HTTP call whose status is known. Its status shows instead of "Failed". */
+    public boolean hasStatus() {
+        return http() && status != null;
+    }
+
+    /** An HTTP error status, or no response at all. */
+    public boolean badStatus() {
+        return hasStatus() && (status == 0 || status >= 400);
     }
 
     /** Repeated calls, as in an N+1 loop. */

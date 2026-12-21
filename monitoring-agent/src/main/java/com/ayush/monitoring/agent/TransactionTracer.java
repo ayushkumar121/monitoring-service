@@ -65,20 +65,23 @@ public final class TransactionTracer {
 
     /**
      * One database or HTTP call, or several identical ones in a row, such as the queries of an N+1 loop.
-     * The name is the SQL, or the method and URL.
+     * The name is the SQL, or the method and URL. HTTP calls in a row are only grouped if they got the same status.
      */
     static final class Segment {
         final String kind;
         final String name;
+        /** The HTTP status code, 0 if there was no response. Always 0 for queries */
+        final int status;
         final long offsetMicros;
         long durationMicros;
         long endMicros;
         long count;
         long errors;
 
-        Segment(String kind, String name, long offsetMicros) {
+        Segment(String kind, String name, int status, long offsetMicros) {
             this.kind = kind;
             this.name = name;
+            this.status = status;
             this.offsetMicros = offsetMicros;
         }
     }
@@ -169,32 +172,32 @@ public final class TransactionTracer {
             long micros = Math.max(0, durationNanos / 1_000);
             trace.dbCalls++;
             trace.dbMicros += micros;
-            addSegment(trace, DB, sql, startNanos, micros, error);
+            addSegment(trace, DB, sql, 0, startNanos, micros, error);
         }
     }
 
     /** Adds a finished HTTP call to the thread's transaction, if it has one. */
-    static void external(String name, long startNanos, long durationNanos, boolean error) {
+    static void external(String name, long startNanos, long durationNanos, int status, boolean error) {
         Trace trace = CURRENT.get();
         if (trace != null) {
             long micros = Math.max(0, durationNanos / 1_000);
             trace.externalCalls++;
             trace.externalMicros += micros;
-            addSegment(trace, HTTP, name, startNanos, micros, error);
+            addSegment(trace, HTTP, name, status, startNanos, micros, error);
         }
     }
 
-    private static void addSegment(Trace trace, String kind, String name, long startNanos, long micros,
-                                   boolean error) {
+    private static void addSegment(Trace trace, String kind, String name, int status, long startNanos,
+                                   long micros, boolean error) {
 
         List<Segment> segments = trace.segments;
         Segment last = segments.isEmpty() ? null : segments.get(segments.size() - 1);
         long offset = Math.max(0, (startNanos - trace.startNanos) / 1_000);
         Segment segment;
-        if (last != null && last.kind.equals(kind) && last.name.equals(name)) {
+        if (last != null && last.kind.equals(kind) && last.name.equals(name) && last.status == status) {
             segment = last;
         } else if (segments.size() < MAX_SEGMENTS) {
-            segment = new Segment(kind, name, offset);
+            segment = new Segment(kind, name, status, offset);
             segments.add(segment);
         } else {
             trace.truncated = true;

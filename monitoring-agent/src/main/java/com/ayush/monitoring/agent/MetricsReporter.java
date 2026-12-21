@@ -151,7 +151,8 @@ class MetricsReporter implements Runnable {
                         + ",\"durationMicros\":" + s.durationMicros
                         + ",\"endMicros\":" + s.endMicros
                         + ",\"count\":" + s.count
-                        + ",\"errors\":" + s.errors + "}")
+                        + ",\"errors\":" + s.errors
+                        + (TransactionTracer.HTTP.equals(s.kind) ? ",\"status\":" + s.status : "") + "}")
                 .collect(Collectors.joining(",", "[", "]"));
         return "{\"id\":" + ServerClient.quote(t.id)
                 + ",\"method\":" + ServerClient.quote(t.method)
