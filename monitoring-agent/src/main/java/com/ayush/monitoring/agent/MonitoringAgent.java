@@ -15,11 +15,9 @@ public class MonitoringAgent {
             Instrumentations.install(inst);
 
             ServerClient client = new ServerClient(config);
-            ServiceRegistrar registrar = new ServiceRegistrar(config, client);
             String instance = UUID.randomUUID().toString();
-            MetricsReporter metrics = new MetricsReporter(config, client, registrar, instance);
-            LogReporter logs = new LogReporter(config, client, registrar, instance);
-            startDaemon(registrar, "monitoring-agent-register");
+            MetricsReporter metrics = new MetricsReporter(config, client, instance);
+            LogReporter logs = new LogReporter(config, client, instance);
             startDaemon(metrics, "monitoring-agent-metrics");
             startDaemon(logs, "monitoring-agent-logs");
             Runtime.getRuntime().addShutdownHook(new Thread(() -> flush(metrics, logs)));

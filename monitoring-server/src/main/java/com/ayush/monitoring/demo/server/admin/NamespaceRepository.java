@@ -41,7 +41,7 @@ public class NamespaceRepository {
     /** Also deletes its API keys. Returns false if it still has services, or doesn't exist. */
     @Transactional
     public boolean delete(long id) {
-        // Locked, so that an agent can't register a service meanwhile.
+        // Locked, so that an agent can't add a service meanwhile.
         List<Long> found = jdbc.queryForList("SELECT id FROM namespaces WHERE id = ? FOR UPDATE", Long.class, id);
         Long services = jdbc.queryForObject("SELECT COUNT(*) FROM services WHERE namespace_id = ?", Long.class, id);
         if (found.isEmpty() || services > 0) {

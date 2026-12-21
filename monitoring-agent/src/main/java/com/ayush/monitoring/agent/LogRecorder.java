@@ -40,9 +40,8 @@ public final class LogRecorder {
     private static volatile int level = WARN;
 
     /**
-     * False until the server has answered. Meanwhile INFO lines are kept too, so that the app's startup
-     * lines aren't lost if the server asks for them. Lines below the server's level are dropped before
-     * they're sent.
+     * False until the server has answered. Meanwhile INFO lines are kept and sent too, so that the app's
+     * startup lines aren't lost if the server asks for them. The server drops any below its level.
      */
     private static volatile boolean levelKnown;
 
@@ -89,7 +88,11 @@ public final class LogRecorder {
     /** Checked first, since formatting a message takes time. */
     public static boolean isWanted(String lineLevel) {
         int value = severity(lineLevel);
-        return value > OFF && value <= (levelKnown ? level : Math.max(level, INFO));
+        return value > OFF && value <= currentLevel();
+    }
+
+    private static int currentLevel() {
+        return levelKnown ? level : Math.max(level, INFO);
     }
 
     public static void record(String lineLevel, long time, String logger, String message, Throwable error) {
@@ -145,13 +148,11 @@ public final class LogRecorder {
      * thread, so that the app doesn't wait for it.
      */
     static List<Snapshot> nextBatch() {
-        // Only called once the agent has registered. A server that didn't send a level wants the default.
-        levelKnown = true;
         List<Snapshot> batch = new ArrayList<>();
         int batchLength = 0;
         Line line;
         while (batch.size() < MAX_BATCH_LINES && batchLength < MAX_BATCH_LENGTH && (line = poll()) != null) {
-            if (line.level > level) {
+            if (line.level > currentLevel()) {
                 continue; // The level has changed since.
             }
             String stackTrace = line.error == null ? null : StackTraces.format(line.error);

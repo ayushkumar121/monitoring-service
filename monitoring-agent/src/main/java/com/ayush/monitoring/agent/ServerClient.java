@@ -6,15 +6,25 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
-/** Sends JSON to the monitoring server. */
+/**
+ * Sends JSON to the monitoring server. The server adds the service on its first batch, so there is no
+ * separate registration.
+ */
 class ServerClient {
 
     private static final int TIMEOUT_MS = 5_000;
 
     private final AgentConfig config;
+    private volatile boolean connected;
+    private volatile boolean rejected;
 
     ServerClient(AgentConfig config) {
         this.config = config;
+    }
+
+    /** True once the server has refused the API key. Nothing more is sent after that. */
+    boolean isRejected() {
+        return rejected;
     }
 
     /** Returns the HTTP status. The server also answers with the log level set on the dashboard. */
@@ -34,8 +44,17 @@ class ServerClient {
             }
             int status = connection.getResponseCode();
             String logLevel = connection.getHeaderField("X-Log-Level");
-            if (isSuccess(status) && logLevel != null) {
-                LogRecorder.setLevel(logLevel);
+            if (isSuccess(status)) {
+                if (logLevel != null) {
+                    LogRecorder.setLevel(logLevel);
+                }
+                if (!connected) {
+                    connected = true;
+                    MonitoringAgent.log("sending data for '" + config.app() + "'");
+                }
+            } else if ((status == 401 || status == 403) && !rejected) {
+                rejected = true;
+                MonitoringAgent.log("stopped, the server refused the API key (HTTP " + status + ")");
             }
             return status;
         } finally {

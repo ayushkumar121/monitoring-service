@@ -18,7 +18,6 @@ class MetricsReporter implements Runnable {
 
     private final AgentConfig config;
     private final ServerClient client;
-    private final ServiceRegistrar registrar;
 
     /** Tells apart several running copies of the same service, and makes retries safe. */
     private final String instance;
@@ -28,16 +27,15 @@ class MetricsReporter implements Runnable {
     private long trafficMinute = windowStart / MINUTE_MS;
     private boolean warned;
 
-    MetricsReporter(AgentConfig config, ServerClient client, ServiceRegistrar registrar, String instance) {
+    MetricsReporter(AgentConfig config, ServerClient client, String instance) {
         this.config = config;
         this.client = client;
-        this.registrar = registrar;
         this.instance = instance;
     }
 
     @Override
     public void run() {
-        while (registrar.state() != ServiceRegistrar.State.REJECTED) {
+        while (!client.isRejected()) {
             try {
                 Thread.sleep(INTERVAL_MS);
             } catch (InterruptedException e) {
@@ -56,7 +54,7 @@ class MetricsReporter implements Runnable {
     /** @param last whether the app is shutting down, so nothing should be held back */
     synchronized void report(boolean last) {
         collect(last);
-        if (registrar.state() == ServiceRegistrar.State.REGISTERED) {
+        if (!client.isRejected()) {
             send();
         }
     }
@@ -80,6 +78,9 @@ class MetricsReporter implements Runnable {
                 status = client.post("/api/metrics", pending.peekFirst());
             } catch (IOException e) {
                 warnOnce("could not send metrics, will retry: " + e);
+                return;
+            }
+            if (client.isRejected()) {
                 return;
             }
             if (ServerClient.isSuccess(status)) {

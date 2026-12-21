@@ -12,7 +12,6 @@ class LogReporter implements Runnable {
 
     private final AgentConfig config;
     private final ServerClient client;
-    private final ServiceRegistrar registrar;
     private final String instance;
 
     /** The batch being sent, kept until the server has it. The rest waits in LogRecorder. */
@@ -20,17 +19,16 @@ class LogReporter implements Runnable {
     private long lastStart;
     private boolean warned;
 
-    LogReporter(AgentConfig config, ServerClient client, ServiceRegistrar registrar, String instance) {
+    LogReporter(AgentConfig config, ServerClient client, String instance) {
         this.config = config;
         this.client = client;
-        this.registrar = registrar;
         this.instance = instance;
     }
 
     @Override
     public void run() {
         boolean sent = true;
-        while (registrar.state() != ServiceRegistrar.State.REJECTED) {
+        while (!client.isRejected()) {
             try {
                 Thread.sleep(sent ? INTERVAL_MS : RETRY_MS);
             } catch (InterruptedException e) {
@@ -47,7 +45,7 @@ class LogReporter implements Runnable {
 
     /** Returns false if the server isn't available, so there's no point in trying again right away. */
     synchronized boolean report() {
-        if (registrar.state() != ServiceRegistrar.State.REGISTERED) {
+        if (client.isRejected()) {
             return true;
         }
         while (pending != null || (pending = next()) != null) {
@@ -57,6 +55,9 @@ class LogReporter implements Runnable {
             } catch (IOException e) {
                 warnOnce("could not send logs, will retry: " + e);
                 return false;
+            }
+            if (client.isRejected()) {
+                return true;
             }
             if (ServerClient.isRetryable(status)) {
                 warnOnce("could not send logs, will retry: HTTP " + status);

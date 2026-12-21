@@ -41,12 +41,15 @@ public class MetricsController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid metrics");
         }
 
-        Service service = jdbc.sql("SELECT id, log_level FROM services WHERE namespace_id = ? AND name = ?")
-                .param(namespaceId)
-                .param(batch.service())
-                .query((rs, rowNum) -> new Service(rs.getLong("id"), LogLevel.valueOf(rs.getString("log_level"))))
-                .optional()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "service not registered"));
+        Service service = findService(namespaceId, batch.service());
+        if (service == null) {
+            // A new service is added by its first batch.
+            jdbc.sql("INSERT INTO services (namespace_id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE id = id")
+                    .param(namespaceId)
+                    .param(batch.service())
+                    .update();
+            service = findService(namespaceId, batch.service());
+        }
 
         long serviceId = service.id();
         // If one of these fails, the agent resends the batch and rows already saved are skipped.
@@ -57,5 +60,15 @@ public class MetricsController {
         traffic.save(serviceId, batch);
         logs.save(serviceId, batch, service.logLevel());
         return ResponseEntity.noContent().header("X-Log-Level", service.logLevel().name()).build();
+    }
+
+    /** Null if the namespace has no service with that name yet. */
+    private Service findService(long namespaceId, String name) {
+        return jdbc.sql("SELECT id, log_level FROM services WHERE namespace_id = ? AND name = ?")
+                .param(namespaceId)
+                .param(name)
+                .query((rs, rowNum) -> new Service(rs.getLong("id"), LogLevel.valueOf(rs.getString("log_level"))))
+                .optional()
+                .orElse(null);
     }
 }
