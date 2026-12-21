@@ -5,7 +5,7 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.message.Message;
 import org.apache.logging.log4j.spi.AbstractLogger;
 
-/** Inlined into log of Log4j's loggers. See DispatchAdvice and LoggingInstrumentation. */
+/** Inlined into log of Log4j's loggers. See DispatchAdvice and Instrumentations.logging. */
 class Log4jLocationAdvice {
 
     @Advice.OnMethodEnter(suppress = Throwable.class)
