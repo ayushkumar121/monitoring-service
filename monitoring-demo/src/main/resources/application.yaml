@@ -2,6 +2,8 @@ server:
   port: 8081
 spring:
   datasource:
-    url: ${MONITORING_DEMO_DB_URL}
-    username: ${MONITORING_DEMO_DB_USER}
-    password: ${MONITORING_DEMO_DB_PASSWORD}
+    url: jdbc:sqlite:./demo.db
+    driver-class-name: org.sqlite.JDBC
+  sql:
+    init:
+      mode: always

@@ -57,16 +57,10 @@ public class DummyController {
     /** Runs a fast query. */
     @GetMapping("/db")
     public Map<String, Long> db() {
-        return Map.of("tables", jdbc.sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?")
-                .param("monitoring_demo")
+        return Map.of("tables", jdbc.sql("SELECT COUNT(*) FROM sqlite_master WHERE type = ?")
+                .param("table")
                 .query(Long.class)
                 .single());
-    }
-
-    /** Runs a query that takes 300 ms. */
-    @GetMapping("/db/slow")
-    public Map<String, Integer> slowDb() {
-        return Map.of("result", jdbc.sql("SELECT SLEEP(0.3)").query(Integer.class).single());
     }
 
     /** Runs a query that fails, and so returns a 500. */
