@@ -7,6 +7,7 @@ want to monitor.
 - **Traffic:** IP addresses and countries
 - **Database:** MySQL queries
 - **Logs:** Logback and Log4j 2, at the level you choose for each service
+- **External:** External API calls 
 
 ## Setup
 
@@ -91,12 +92,3 @@ mvn clean package
 
 The jars are `monitoring-server/target/monitoring-server-1.0-SNAPSHOT.jar` and
 `monitoring-agent/target/monitoring-agent-1.0-SNAPSHOT.jar`.
-
-## Releasing
-
-Push a version tag. GitHub Actions builds both jars and publishes them as a release.
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
