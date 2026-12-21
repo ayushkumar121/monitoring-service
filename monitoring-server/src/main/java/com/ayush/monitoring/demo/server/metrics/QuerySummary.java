@@ -17,12 +17,20 @@ public record QuerySummary(long id, String sql, long executions, double perMinut
 
     /** What the query does, such as SELECT. */
     public String verb() {
-        Matcher verb = VERB.matcher(sql);
-        return verb.find() ? verb.group(1).toUpperCase(Locale.ROOT) : "SQL";
+        return verbOf(sql);
     }
 
     /** The main table, or the rest of the query if it doesn't use one. */
     public String target() {
+        return targetOf(sql);
+    }
+
+    static String verbOf(String sql) {
+        Matcher verb = VERB.matcher(sql);
+        return verb.find() ? verb.group(1).toUpperCase(Locale.ROOT) : "SQL";
+    }
+
+    static String targetOf(String sql) {
         Matcher table = TABLE.matcher(FUNCTIONS.matcher(sql).replaceAll(""));
         if (table.find()) {
             return table.group(1).replace("`", "");

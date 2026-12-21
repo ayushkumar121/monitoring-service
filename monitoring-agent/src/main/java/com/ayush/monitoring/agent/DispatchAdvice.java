@@ -18,6 +18,10 @@ class DispatchAdvice {
             request.setAttribute("com.ayush.monitoring.start", System.nanoTime());
         }
         LogRecorder.enterRequest();
+        // An async request's transaction waits on the request between its two dispatches.
+        TransactionTracer.enterRequest(request.getAttribute("com.ayush.monitoring.transaction"),
+                request.getDispatcherType() == DispatcherType.REQUEST);
+        request.removeAttribute("com.ayush.monitoring.transaction");
     }
 
     @Advice.OnMethodExit(onThrowable = Throwable.class, suppress = Throwable.class)
@@ -30,19 +34,19 @@ class DispatchAdvice {
                 thrown);
         // Skip error pages and forwards, which would count the same request again.
         DispatcherType type = request.getDispatcherType();
-        if (type != DispatcherType.REQUEST && type != DispatcherType.ASYNC) {
-            return;
-        }
-        if (thrown == null && request.isAsyncStarted()) {
+        boolean asyncStarted = thrown == null && request.isAsyncStarted();
+        if ((type != DispatcherType.REQUEST && type != DispatcherType.ASYNC) || asyncStarted) {
+            Object parked = TransactionTracer.leaveRequest(asyncStarted);
+            if (parked != null) {
+                request.setAttribute("com.ayush.monitoring.transaction", parked);
+            }
             return;
         }
         long start = (Long) request.getAttribute("com.ayush.monitoring.start");
+        long duration = System.nanoTime() - start;
         int status = thrown == null ? response.getStatus() : 500;
-        RequestMetrics.record(
-                request.getMethod(),
-                request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
-                status,
-                System.nanoTime() - start);
+        Object route = request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern");
+        RequestMetrics.record(request.getMethod(), route, status, duration);
         TrafficMetrics.record(
                 request.getRemoteAddr(),
                 request.getHeaders("X-Forwarded-For"),
@@ -50,11 +54,7 @@ class DispatchAdvice {
                 request.getHeader("Referer"),
                 request.getServerName(),
                 status);
-        if (thrown != null) {
-            ErrorMetrics.recordRequest(
-                    request.getMethod(),
-                    request.getAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern"),
-                    thrown);
-        }
+        String fingerprint = thrown == null ? null : ErrorMetrics.recordRequest(request.getMethod(), route, thrown);
+        TransactionTracer.finishRequest(request.getMethod(), route, status, duration, thrown, fingerprint);
     }
 }

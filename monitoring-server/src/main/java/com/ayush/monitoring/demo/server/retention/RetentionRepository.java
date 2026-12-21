@@ -44,6 +44,7 @@ public class RetentionRepository {
     void deleteApmBefore(long serviceId, long epochMs) {
         deleteRows("endpoint_metrics", "service_id", serviceId, epochMs);
         deleteRows("jvm_metrics", "service_id", serviceId, epochMs);
+        deleteRows("transaction_traces", "service_id", serviceId, epochMs);
         // Queries and errors are stored once, with their counts in another table.
         Map.of("queries", "query", "errors", "error").forEach((table, name) -> {
             String metrics = name + "_metrics";

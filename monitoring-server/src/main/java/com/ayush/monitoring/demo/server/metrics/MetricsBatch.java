@@ -5,12 +5,17 @@ import com.ayush.monitoring.demo.server.traffic.IpAddresses;
 
 import java.util.List;
 
-/** What an agent sends every 10 seconds. Older agents don't send queries, errors, logs, jvm or traffic. */
+/**
+ * What an agent sends every 10 seconds. Older agents don't send queries, errors, logs, jvm, traffic or
+ * transactions.
+ */
 public record MetricsBatch(String service, String instance, long windowStart,
                            List<Endpoint> endpoints, List<Query> queries, List<Error> errors, List<Log> logs,
-                           Jvm jvm, Traffic traffic) {
+                           Jvm jvm, Traffic traffic, List<Transaction> transactions) {
 
     private static final int MAX_ITEMS = 2_000;
+    private static final int MAX_TRANSACTIONS = 200;
+    private static final int MAX_SEGMENTS = 200;
     private static final int MAX_SOURCES = 2_500;
 
     public MetricsBatch {
@@ -18,6 +23,7 @@ public record MetricsBatch(String service, String instance, long windowStart,
         queries = queries == null ? List.of() : queries;
         errors = errors == null ? List.of() : errors;
         logs = logs == null ? List.of() : logs;
+        transactions = transactions == null ? List.of() : transactions;
     }
 
     public record Endpoint(String method, String route, int status,
@@ -68,6 +74,50 @@ public record MetricsBatch(String service, String instance, long windowStart,
         }
     }
 
+    /**
+     * A transaction kept whole, sent once a minute.
+     *
+     * @param method    an HTTP method, or JOB for a scheduled or async method
+     * @param route     the matched pattern, such as /orders/{id}, or for a JOB the class and method
+     * @param error     null if it didn't end with an exception
+     * @param truncated whether there were more database calls than segments
+     */
+    public record Transaction(String id, String method, String route, long start, long durationMicros, int status,
+                              long dbCalls, long dbMicros, boolean truncated, TraceError error,
+                              List<Segment> segments) {
+
+        boolean isValid() {
+            return id != null && id.matches("[0-9a-f]{32}")
+                    && hasLength(method, 10) && hasLength(route, 255)
+                    && start > 0 && durationMicros >= 0 && status >= 100 && status <= 999
+                    && dbCalls >= 0 && dbMicros >= 0
+                    && (error == null || error.isValid())
+                    && segments != null && segments.size() <= MAX_SEGMENTS
+                    && segments.stream().allMatch(s -> s != null && s.isValid());
+        }
+    }
+
+    /** @param fingerprint null if the agent didn't record it as an error, otherwise as in {@link Error} */
+    public record TraceError(String fingerprint, String type, String message) {
+
+        boolean isValid() {
+            return (fingerprint == null || fingerprint.matches("[0-9a-f]{64}"))
+                    && hasLength(type, 255) && (message == null || message.length() <= 1_000);
+        }
+    }
+
+    /**
+     * A database call, or identical calls in a row, such as an N+1 loop's. Times are from the start
+     * of the transaction.
+     */
+    public record Segment(String sql, long offsetMicros, long durationMicros, long endMicros, long count, long errors) {
+
+        boolean isValid() {
+            return hasLength(sql, 1_000) && offsetMicros >= 0 && durationMicros >= 0 && endMicros >= offsetMicros
+                    && count > 0 && errors >= 0 && errors <= count;
+        }
+    }
+
     public record Jvm(long heapUsed, long heapMax, long nonHeapUsed, int threads,
                       long gcCount, long gcMillis, Double cpuPercent) {}
 
@@ -103,7 +153,9 @@ public record MetricsBatch(String service, String instance, long windowStart,
                 && queries.size() <= MAX_ITEMS && queries.stream().allMatch(q -> q != null && q.isValid())
                 && errors.size() <= MAX_ITEMS && errors.stream().allMatch(e -> e != null && e.isValid())
                 && logs.size() <= MAX_ITEMS && logs.stream().allMatch(l -> l != null && l.isValid())
-                && (traffic == null || traffic.isValid());
+                && (traffic == null || traffic.isValid())
+                && transactions.size() <= MAX_TRANSACTIONS
+                && transactions.stream().allMatch(t -> t != null && t.isValid());
     }
 
     private static boolean isValidLatency(long count, long totalMicros, long maxMicros, long[] buckets) {

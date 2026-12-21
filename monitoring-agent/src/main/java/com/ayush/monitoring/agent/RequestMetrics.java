@@ -18,9 +18,22 @@ public final class RequestMetrics {
 
     /** @param route the matched pattern, e.g. /orders/{id}, or null if nothing matched */
     public static void record(String method, Object route, int status, long durationNanos) {
-        // Clients can send any method name, so unknown ones share an entry.
-        Endpoint endpoint = new Endpoint(METHODS.contains(method) ? method : "OTHER", path(route), status);
-        REGISTRY.add(endpoint, new Endpoint("OTHER", "(other)", status), durationNanos, status >= 500);
+        add(new Endpoint(method(method), path(route), status), durationNanos);
+    }
+
+    /** A run of a scheduled or async method, as a transaction named like OrderJob.cleanup. */
+    static void recordBackground(String name, int status, long durationNanos) {
+        add(new Endpoint(TransactionTracer.BACKGROUND, name, status), durationNanos);
+    }
+
+    private static void add(Endpoint endpoint, long durationNanos) {
+        REGISTRY.add(endpoint, new Endpoint("OTHER", "(other)", endpoint.status()), durationNanos,
+                endpoint.status() >= 500);
+    }
+
+    /** Clients can send any method name, so unknown ones share an entry. */
+    static String method(String method) {
+        return METHODS.contains(method) ? method : "OTHER";
     }
 
     static String path(Object route) {

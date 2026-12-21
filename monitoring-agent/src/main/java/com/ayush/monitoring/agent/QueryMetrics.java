@@ -49,7 +49,9 @@ public final class QueryMetrics {
         int[] depth = DEPTH.get();
         depth[0] = Math.max(0, depth[0] - 1);
         if (sql != null) {
-            REGISTRY.add(normalize(sql), "(other)", duration, error);
+            String normalized = normalize(sql);
+            REGISTRY.add(normalized, "(other)", duration, error);
+            TransactionTracer.query(normalized, startNanos, duration, error);
         }
     }
 

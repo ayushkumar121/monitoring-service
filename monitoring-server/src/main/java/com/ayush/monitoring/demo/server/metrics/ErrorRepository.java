@@ -76,6 +76,7 @@ public class ErrorRepository {
         return jdbc.query("SELECT * FROM errors WHERE service_id = ? AND id = ?",
                 (rs, rowNum) -> new ErrorDetails(
                         rs.getLong("id"),
+                        rs.getString("fingerprint"),
                         rs.getString("type"),
                         rs.getString("location"),
                         rs.getString("message"),

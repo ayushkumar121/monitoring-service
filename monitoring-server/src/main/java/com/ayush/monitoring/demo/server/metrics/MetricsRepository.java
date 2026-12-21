@@ -46,16 +46,17 @@ public class MetricsRepository {
             GROUP BY step
             """.formatted(TOTALS);
 
+    /** Requests only, since scheduled and async methods would skew response time and throughput. */
     private static final String SERVICE_TOTALS = """
             SELECT %s
             FROM endpoint_metrics
-            WHERE service_id = ? AND window_start >= ? AND window_start < ?
+            WHERE service_id = ? AND window_start >= ? AND window_start < ? AND method <> 'JOB'
             """.formatted(TOTALS);
 
     private static final String SERVICE_POINTS = """
             SELECT (window_start - ?) DIV ? AS step, %s
             FROM endpoint_metrics
-            WHERE service_id = ? AND window_start >= ? AND window_start < ?
+            WHERE service_id = ? AND window_start >= ? AND window_start < ? AND method <> 'JOB'
             GROUP BY step
             """.formatted(TOTALS);
 
@@ -76,7 +77,7 @@ public class MetricsRepository {
         jdbc.batchUpdate(INSERT, rows);
     }
 
-    /** Endpoints that used the most time, busiest first. */
+    /** Transactions that used the most time, busiest first. */
     public List<EndpointSummary> findSummaries(long serviceId, TimeRange range, int limit) {
         return jdbc.query(SUMMARIES, (rs, rowNum) -> {
             long requests = rs.getLong("requests");
@@ -92,7 +93,7 @@ public class MetricsRepository {
         }, serviceId, range.from(), range.to(), limit);
     }
 
-    /** All endpoints together. */
+    /** All requests together. */
     LatencyTotals findTotals(long serviceId, TimeRange range) {
         return jdbc.queryForObject(SERVICE_TOTALS, (rs, rowNum) -> {
             long requests = rs.getLong("requests");
@@ -102,7 +103,7 @@ public class MetricsRepository {
         }, serviceId, range.from(), range.to());
     }
 
-    /** All endpoints together. */
+    /** All requests together. */
     List<LatencyPoint> findPoints(long serviceId, TimeRange range) {
         List<LatencyPoint> points = range.fill(LatencyPoint::empty);
         jdbc.query(SERVICE_POINTS, LatencyPoint.fillInto(points, range),

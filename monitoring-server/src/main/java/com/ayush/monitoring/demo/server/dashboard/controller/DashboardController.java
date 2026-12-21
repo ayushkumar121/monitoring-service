@@ -11,6 +11,8 @@ import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.SummaryService;
 import com.ayush.monitoring.demo.server.metrics.TimeRange;
+import com.ayush.monitoring.demo.server.metrics.TraceDetails;
+import com.ayush.monitoring.demo.server.metrics.TransactionRepository;
 import com.ayush.monitoring.demo.server.retention.Retention;
 import com.ayush.monitoring.demo.server.retention.RetentionRepository;
 import com.ayush.monitoring.demo.server.traffic.TrafficKind;
@@ -47,6 +49,9 @@ public class DashboardController {
     /** The most that the pages listing all of them show. Agents also stop at 1,000 of each at a time. */
     private static final int ALL = 1_000;
 
+    /** How many traces a transaction's or an error's page lists. */
+    private static final int TRACES = 10;
+
     private final ServiceViewRepository services;
     private final SummaryService summaries;
     private final MetricsRepository metrics;
@@ -55,6 +60,7 @@ public class DashboardController {
     private final JvmMetricsRepository jvmMetrics;
     private final TrafficSummaryService trafficSummaries;
     private final TrafficRepository traffic;
+    private final TransactionRepository transactions;
     private final RetentionRepository retentions;
     private final JsonMapper json;
 
@@ -154,14 +160,21 @@ public class DashboardController {
         return inPanel ? "traffic-details :: panel" : "traffic-details";
     }
 
-    @GetMapping("/services/{id}/endpoints")
-    public String getEndpoints(@PathVariable("id") long id,
-                               @ModelAttribute(name = "range", binding = false) TimeRange range,
-                               Principal principal,
-                               Model model) {
+    /** Requests, and runs of scheduled and async methods. */
+    @GetMapping("/services/{id}/transactions")
+    public String getTransactions(@PathVariable("id") long id,
+                                  @ModelAttribute(name = "range", binding = false) TimeRange range,
+                                  Principal principal,
+                                  Model model) {
         model.addAttribute("service", findService(id, principal));
         addRows(model, metrics.findSummaries(id, range, ALL));
-        return "endpoints";
+        return "transactions";
+    }
+
+    /** The page's old address, before transactions replaced endpoints. */
+    @GetMapping("/services/{id}/endpoints")
+    public String getEndpoints(@ModelAttribute(name = "range", binding = false) TimeRange range) {
+        return "redirect:/dashboard/services/{id}/transactions?" + range.query();
     }
 
     @GetMapping("/services/{id}/queries")
@@ -184,9 +197,9 @@ public class DashboardController {
         return "errors";
     }
 
-    /** A full page, or just its charts when opened in the side panel. */
-    @GetMapping("/services/{id}/endpoint")
-    public String getEndpoint(@PathVariable("id") long id,
+    /** A full page, or just its charts and slowest traces when opened in the side panel. */
+    @GetMapping({"/services/{id}/transaction", "/services/{id}/endpoint"})
+    public String getTransaction(@PathVariable("id") long id,
                               @RequestParam("method") String method,
                               @RequestParam("route") String route,
                               @RequestHeader(name = "X-Panel", defaultValue = "false") boolean inPanel,
@@ -197,7 +210,23 @@ public class DashboardController {
         model.addAttribute("method", method);
         model.addAttribute("route", route);
         model.addAttribute("points", json.writeValueAsString(metrics.findPoints(id, method, route, range)));
-        return inPanel ? "endpoint-details :: panel" : "endpoint-details";
+        model.addAttribute("traces", transactions.findSlowest(id, method, route, range, TRACES));
+        return inPanel ? "transaction-details :: panel" : "transaction-details";
+    }
+
+    /** One transaction kept whole, with its database calls. */
+    @GetMapping("/services/{id}/traces/{traceId}")
+    public String getTrace(@PathVariable("id") long id,
+                           @PathVariable("traceId") String traceId,
+                           Principal principal,
+                           Model model) {
+        model.addAttribute("service", findService(id, principal));
+        TraceDetails trace = traceId.matches("[0-9a-f]{32}") ? transactions.find(id, traceId).orElse(null) : null;
+        if (trace == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("trace", trace);
+        return "trace";
     }
 
     /** A full page, or just its charts when opened in the side panel. */
@@ -228,6 +257,7 @@ public class DashboardController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("error", error);
         model.addAttribute("points", json.writeValueAsString(errors.findPoints(errorId, range)));
+        model.addAttribute("traces", transactions.findWithError(id, error.fingerprint(), range, TRACES));
         return inPanel ? "error-details :: panel" : "error-details";
     }
 

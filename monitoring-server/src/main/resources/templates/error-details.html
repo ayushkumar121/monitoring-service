@@ -33,6 +33,9 @@
         <h3>Errors per minute</h3>
         <div class="chart"><canvas data-series="perMinute:Errors" data-max="4" data-color="#ec4647" role="img" aria-label="Errors per minute"></canvas></div>
 
+        <h3>Latest transactions with this error</h3>
+        <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
+
         <th:block th:unless="${error.stackTrace.isEmpty()}">
             <h3>Stack trace</h3>
             <pre class="stack-trace" tabindex="0" th:text="${error.stackTrace}"></pre>

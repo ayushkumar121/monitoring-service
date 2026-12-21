@@ -10,10 +10,10 @@
     <th:block th:replace="~{fragments/service :: cards}"></th:block>
 
     <div class="section-header">
-        <h2>Top endpoints</h2>
-        <a class="button" th:href="@{/dashboard/services/{id}/endpoints(id=${service.id})} + '?' + ${range.query}">Show all</a>
+        <h2>Top transactions</h2>
+        <a class="button" th:href="@{/dashboard/services/{id}/transactions(id=${service.id})} + '?' + ${range.query}">Show all</a>
     </div>
-    <th:block th:replace="~{fragments/metrics-tables :: endpoints(${endpoints})}"></th:block>
+    <th:block th:replace="~{fragments/metrics-tables :: transactions(${endpoints})}"></th:block>
 
     <div class="section-header">
         <h2>Top database queries</h2>

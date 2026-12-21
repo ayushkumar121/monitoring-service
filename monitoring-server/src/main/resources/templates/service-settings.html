@@ -15,7 +15,7 @@
 
     <form class="settings" id="retention" method="post"
           th:action="@{/dashboard/services/{id}/settings(id=${service.id})} + '?' + ${range.query}">
-        <label for="apm-days">APM <small class="empty">Endpoints, queries, errors and JVM</small></label>
+        <label for="apm-days">APM <small class="empty">Transactions and their traces, queries, errors and JVM</small></label>
         <span><input type="number" id="apm-days" name="apmDays" min="1" th:max="${maxDays}" required
                      th:value="${retention.apmDays}" th:disabled="${!service.admin}"> days</span>
 

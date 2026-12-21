@@ -49,6 +49,7 @@ class MetricsReporter implements Runnable {
         }
         LatencyRegistry.disable();
         ErrorMetrics.disable();
+        TransactionTracer.disable();
     }
 
     /** @param last whether the app is shutting down, so nothing should be held back */
@@ -64,7 +65,15 @@ class MetricsReporter implements Runnable {
         // Always moves forward, so two batches never share a window even if the clock goes back.
         windowStart = Math.max(System.currentTimeMillis(), start + 1);
 
-        String batch = toJson(start, traffic(last));
+        // Traffic and traces are sent once a minute instead of every 10 seconds, since there can be many.
+        long minute = System.currentTimeMillis() / MINUTE_MS;
+        boolean minuteEnded = minute != trafficMinute || last;
+        long minuteStart = trafficMinute * MINUTE_MS;
+        if (minuteEnded) {
+            trafficMinute = minute;
+        }
+        String batch = toJson(start, minuteEnded ? traffic(minuteStart) : null,
+                minuteEnded ? transactions() : "");
         if (pending.size() == MAX_PENDING) {
             pending.removeFirst();
         }
@@ -102,17 +111,8 @@ class MetricsReporter implements Runnable {
         }
     }
 
-    /**
-     * Traffic is sent once a minute instead of every 10 seconds, since there can be many addresses.
-     * Null in between.
-     */
-    private String traffic(boolean last) {
-        long minute = System.currentTimeMillis() / MINUTE_MS;
-        if (minute == trafficMinute && !last) {
-            return null;
-        }
-        long start = trafficMinute * MINUTE_MS;
-        trafficMinute = minute;
+    /** The minute of traffic that starts at start, or null if there was none. */
+    private static String traffic(long start) {
         TrafficMetrics.Snapshot traffic = TrafficMetrics.drain();
         if (traffic.isEmpty()) {
             return null;
@@ -131,7 +131,40 @@ class MetricsReporter implements Runnable {
                 .collect(Collectors.joining(",", "[", "]"));
     }
 
-    private String toJson(long start, String traffic) {
+    /** The traces kept in the last minute, as JSON items without the brackets. */
+    private static String transactions() {
+        return TransactionTracer.drain().stream()
+                .map(MetricsReporter::trace)
+                .collect(Collectors.joining(","));
+    }
+
+    private static String trace(TransactionTracer.Trace t) {
+        String error = t.errorType == null ? "null"
+                : "{\"fingerprint\":" + (t.errorFingerprint == null ? "null" : ServerClient.quote(t.errorFingerprint))
+                + ",\"type\":" + ServerClient.quote(t.errorType)
+                + ",\"message\":" + (t.errorMessage == null ? "null" : ServerClient.quote(t.errorMessage)) + "}";
+        String segments = t.segments.stream()
+                .map(s -> "{\"sql\":" + ServerClient.quote(s.sql)
+                        + ",\"offsetMicros\":" + s.offsetMicros
+                        + ",\"durationMicros\":" + s.durationMicros
+                        + ",\"endMicros\":" + s.endMicros
+                        + ",\"count\":" + s.count
+                        + ",\"errors\":" + s.errors + "}")
+                .collect(Collectors.joining(",", "[", "]"));
+        return "{\"id\":" + ServerClient.quote(t.id)
+                + ",\"method\":" + ServerClient.quote(t.method)
+                + ",\"route\":" + ServerClient.quote(t.route)
+                + ",\"start\":" + t.startEpochMs
+                + ",\"durationMicros\":" + t.durationMicros
+                + ",\"status\":" + t.status
+                + ",\"dbCalls\":" + t.dbCalls
+                + ",\"dbMicros\":" + t.dbMicros
+                + ",\"truncated\":" + t.truncated
+                + ",\"error\":" + error
+                + ",\"segments\":" + segments + "}";
+    }
+
+    private String toJson(long start, String traffic, String transactions) {
         String endpoints = RequestMetrics.drain().entrySet().stream()
                 .map(e -> "{\"method\":" + ServerClient.quote(e.getKey().method())
                         + ",\"route\":" + ServerClient.quote(e.getKey().route())
@@ -160,6 +193,7 @@ class MetricsReporter implements Runnable {
                 + ",\"endpoints\":[" + endpoints + "]"
                 + ",\"queries\":[" + queries + "]"
                 + ",\"errors\":[" + errors + "]"
+                + ",\"transactions\":[" + transactions + "]"
                 + ",\"traffic\":" + traffic
                 + ",\"jvm\":{\"heapUsed\":" + jvm.heapUsed()
                 + ",\"heapMax\":" + jvm.heapMax()

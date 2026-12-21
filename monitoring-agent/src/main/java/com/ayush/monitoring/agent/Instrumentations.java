@@ -11,9 +11,12 @@ import java.lang.instrument.Instrumentation;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static net.bytebuddy.matcher.ElementMatchers.declaresMethod;
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.isAnnotatedWith;
 import static net.bytebuddy.matcher.ElementMatchers.isAbstract;
 import static net.bytebuddy.matcher.ElementMatchers.isInterface;
+import static net.bytebuddy.matcher.ElementMatchers.isMethod;
 import static net.bytebuddy.matcher.ElementMatchers.isPublic;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.nameStartsWith;
@@ -35,6 +38,8 @@ class Instrumentations {
     private static final String LOGBACK = "ch.qos.logback.classic.Logger";
     private static final String LOG4J = "org.apache.logging.log4j.core.Logger";
     private static final String JDBC_LABEL = "JDBC query metrics";
+    private static final String SCHEDULED = "org.springframework.scheduling.annotation.Scheduled";
+    private static final String ASYNC = "org.springframework.scheduling.annotation.Async";
 
     /** The main class of each instrumentation, and what it collects. */
     private static final Map<String, String> LABELS = Map.of(
@@ -49,6 +54,10 @@ class Instrumentations {
             .and(not(nameStartsWith("jdk.")))
             .and(not(nameStartsWith("sun.")))
             .and(not(nameStartsWith("com.ayush.monitoring.agent.")));
+
+    /** The app's own classes, and libraries outside the JDK and Spring. */
+    private static final ElementMatcher.Junction<TypeDescription> APP_CLASS = JDBC_CANDIDATE
+            .and(not(nameStartsWith("org.springframework.")));
 
     private static final ElementMatcher.Junction<TypeDescription> JDBC_STATEMENT =
             JDBC_CANDIDATE.and(hasSuperType(named("java.sql.Statement")));
@@ -69,6 +78,7 @@ class Instrumentations {
         builder = springMvc(builder);
         builder = jdbc(builder);
         builder = backgroundErrors(builder);
+        builder = backgroundTransactions(builder);
         builder = logging(builder);
         builder.installOn(inst);
     }
@@ -130,6 +140,19 @@ class Instrumentations {
                         .advice(namedOneOf("handleError", "handleUncaughtException")
                                         .and(takesArgument(0, Throwable.class)),
                                 "com.ayush.monitoring.agent.BackgroundErrorAdvice"));
+    }
+
+    /** Makes each run of the app's @Scheduled and @Async methods a transaction. */
+    private static AgentBuilder backgroundTransactions(AgentBuilder builder) {
+        ElementMatcher.Junction<MethodDescription> scheduled = isMethod().and(not(isAbstract()))
+                .and(isAnnotatedWith(named(SCHEDULED)));
+        ElementMatcher.Junction<MethodDescription> async = isMethod().and(not(isAbstract()))
+                .and(isAnnotatedWith(named(ASYNC))).and(not(isAnnotatedWith(named(SCHEDULED))));
+        return builder
+                .type(APP_CLASS.and(declaresMethod(scheduled.or(async))))
+                .transform(advice()
+                        .advice(scheduled, "com.ayush.monitoring.agent.BackgroundTransactionAdvice$Scheduled")
+                        .advice(async, "com.ayush.monitoring.agent.BackgroundTransactionAdvice$Async"));
     }
 
     /**

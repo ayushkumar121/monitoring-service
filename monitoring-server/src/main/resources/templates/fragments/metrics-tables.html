@@ -7,13 +7,14 @@
 <!-- An HTTP method or the first word of a query -->
 <span th:fragment="verb(name)" class="verb" th:classappend="${name.toLowerCase()}" th:text="${name}"></span>
 
-<th:block th:fragment="endpoints(endpoints)">
+<!-- Requests by endpoint, and runs of scheduled and async methods (JOB) -->
+<th:block th:fragment="transactions(endpoints)">
     <table th:unless="${endpoints.isEmpty()}">
         <thead>
         <tr>
-            <th>Endpoint</th>
-            <th>Requests</th>
-            <th>Req/min</th>
+            <th>Transaction</th>
+            <th>Calls</th>
+            <th>Per min</th>
             <th>Avg (ms)</th>
             <th>p95 (ms)</th>
             <th>Max (ms)</th>
@@ -24,7 +25,7 @@
         <tr th:each="e : ${endpoints}">
             <td class="operation">
                 <a data-panel th:title="${e.method + ' ' + e.route}"
-                   th:href="@{/dashboard/services/{id}/endpoint(id=${service.id},method=${e.method},route=${e.route})} + '&' + ${range.query}">
+                   th:href="@{/dashboard/services/{id}/transaction(id=${service.id},method=${e.method},route=${e.route})} + '&' + ${range.query}">
                     <span th:replace="~{:: verb(${e.method})}"></span><span th:text="${e.route}"></span></a>
             </td>
             <td th:text="${e.requests}"></td>
@@ -36,7 +37,35 @@
         </tr>
         </tbody>
     </table>
-    <p class="empty" th:if="${endpoints.isEmpty()}">No requests recorded in this period.</p>
+    <p class="empty" th:if="${endpoints.isEmpty()}">No transactions recorded in this period.</p>
+</th:block>
+
+<!-- Transactions kept whole. Each opens its trace -->
+<th:block th:fragment="traces(traces)">
+    <table th:unless="${traces.isEmpty()}">
+        <thead>
+        <tr>
+            <th>Started</th>
+            <th>Duration (ms)</th>
+            <th>Status</th>
+            <th>DB calls</th>
+            <th>DB time (ms)</th>
+            <th>Error</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${traces}">
+            <td><a th:href="@{/dashboard/services/{id}/traces/{traceId}(id=${service.id},traceId=${t.traceId})} + '?' + ${range.query}"
+                   th:text="${#temporals.format(t.startedAt, 'd MMM, HH:mm:ss')}"></a></td>
+            <td th:text="${#numbers.formatDecimal(t.durationMs, 1, 1)}"></td>
+            <td><span class="badge" th:classappend="${t.failed() ? 'bad' : 'good'}" th:text="${t.method == 'JOB' ? (t.failed() ? 'Failed' : 'OK') : t.status}"></span></td>
+            <td th:text="${t.dbCalls}"></td>
+            <td th:text="${#numbers.formatDecimal(t.dbMs, 1, 1)}"></td>
+            <td th:text="${t.shortErrorType() ?: ''}" th:title="${t.errorType}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${traces.isEmpty()}">No traces kept in this period.</p>
 </th:block>
 
 <th:block th:fragment="queries(queries)">

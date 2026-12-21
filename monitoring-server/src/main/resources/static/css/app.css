@@ -734,3 +734,98 @@ dd.long {
     background: #fdeaea;
     color: #a32020;
 }
+
+.verb.job {
+    background: #f0eafc;
+    color: #5b34a8;
+}
+
+/* A trace's timeline: what ran when, as a share of the transaction's time. */
+.waterfall {
+    display: grid;
+    grid-template-columns: minmax(200px, 2fr) 3fr max-content;
+    border-top: 1px solid #eee;
+}
+
+.waterfall-row {
+    display: contents;
+}
+
+.waterfall-row > div {
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid #eee;
+}
+
+.waterfall-row.total > div {
+    font-weight: 600;
+}
+
+.waterfall-row.repeated > div {
+    background: #fffaf0;
+}
+
+.waterfall-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.waterfall-name small {
+    margin-left: 0.4rem;
+}
+
+.waterfall-name .badge {
+    margin-left: 0.3rem;
+}
+
+.waterfall-track {
+    position: relative;
+}
+
+.waterfall-bar {
+    position: absolute;
+    top: 50%;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 3px;
+    background: #9aa4b2;
+}
+
+.waterfall-bar.db {
+    background: #4a7fd4;
+}
+
+.waterfall-bar.failed {
+    background: #ec4647;
+}
+
+.waterfall-time {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The error a trace ended with. Spans the whole timeline and opens to its stack trace. */
+.waterfall-error {
+    grid-column: 1 / -1;
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid #eee;
+    min-width: 0;
+}
+
+.waterfall-error summary {
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.waterfall-error small {
+    margin-left: 0.4rem;
+}
+
+.waterfall-error .stack-trace {
+    margin: 0.75rem 0 0.5rem;
+    white-space: pre;
+}

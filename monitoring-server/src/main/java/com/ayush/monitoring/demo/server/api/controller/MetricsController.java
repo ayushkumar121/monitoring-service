@@ -7,6 +7,7 @@ import com.ayush.monitoring.demo.server.metrics.JvmMetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.MetricsBatch;
 import com.ayush.monitoring.demo.server.metrics.MetricsRepository;
 import com.ayush.monitoring.demo.server.metrics.QueryMetricsRepository;
+import com.ayush.monitoring.demo.server.metrics.TransactionRepository;
 import com.ayush.monitoring.demo.server.traffic.TrafficRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,7 @@ public class MetricsController {
     private final JvmMetricsRepository jvmMetrics;
     private final TrafficRepository traffic;
     private final LogRepository logs;
+    private final TransactionRepository transactions;
 
     private record Service(long id, LogLevel logLevel) {}
 
@@ -58,6 +60,7 @@ public class MetricsController {
         errors.save(serviceId, batch);
         jvmMetrics.save(serviceId, batch);
         traffic.save(serviceId, batch);
+        transactions.save(serviceId, batch);
         logs.save(serviceId, batch, service.logLevel());
         // At most every 15 seconds, since logs alone arrive every second.
         jdbc.sql("""

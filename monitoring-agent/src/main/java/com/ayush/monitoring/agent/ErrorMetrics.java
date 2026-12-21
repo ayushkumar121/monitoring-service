@@ -30,9 +30,9 @@ public final class ErrorMetrics {
     record Snapshot(String fingerprint, String type, String location, String message, String stackTrace,
                     long count, long lastSeen) {}
 
-    /** An exception that left a controller without any handler for it. */
-    public static void recordRequest(String method, Object route, Throwable error) {
-        record(error, method + " " + RequestMetrics.path(route));
+    /** An exception that left a controller without any handler for it. Returns its fingerprint. */
+    public static String recordRequest(String method, Object route, Throwable error) {
+        return record(error, method + " " + RequestMetrics.path(route));
     }
 
     /** An exception in a scheduled or async method that reached Spring's default handler. */
@@ -63,14 +63,30 @@ public final class ErrorMetrics {
         enabled = false;
     }
 
-    private static void record(Throwable error, String location) {
+    /** How an error is grouped, without counting it. Transactions use it to link to their error. */
+    static String fingerprint(Throwable error, String location) {
+        Throwable cause = unwrap(error);
+        return sha256(typeOf(cause) + "\n" + shorten(location, MAX_LOCATION_LENGTH) + "\n" + StackTraces.shape(cause));
+    }
+
+    static String typeOf(Throwable error) {
+        return shorten(unwrap(error).getClass().getName(), MAX_TYPE_LENGTH);
+    }
+
+    /** Null if there is none. */
+    static String messageOf(Throwable error) {
+        return shorten(StackTraces.message(unwrap(error)), MAX_MESSAGE_LENGTH);
+    }
+
+    /** Returns the fingerprint, or null when disabled. */
+    private static String record(Throwable error, String location) {
         if (!enabled) {
-            return;
+            return null;
         }
         Throwable cause = unwrap(error);
-        String type = shorten(cause.getClass().getName(), MAX_TYPE_LENGTH);
+        String type = typeOf(cause);
         String place = shorten(location, MAX_LOCATION_LENGTH);
-        String fingerprint = sha256(type + "\n" + place + "\n" + StackTraces.shape(cause));
+        String fingerprint = fingerprint(cause, location);
 
         synchronized (GROUPS) {
             Group group = GROUPS.get(fingerprint);
@@ -88,6 +104,7 @@ public final class ErrorMetrics {
             group.count++;
             group.lastSeen = System.currentTimeMillis();
         }
+        return fingerprint;
     }
 
     static List<Snapshot> drain() {

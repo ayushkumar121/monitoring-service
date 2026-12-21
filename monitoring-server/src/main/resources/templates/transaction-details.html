@@ -19,7 +19,11 @@
                 <button th:replace="~{fragments/charts :: download(false)}"></button>
             </div>
         </div>
-        <th:block th:replace="~{fragments/charts :: latency('Requests per minute')}"></th:block>
+        <th:block th:replace="~{fragments/charts :: latency(${method == 'JOB' ? 'Runs per minute' : 'Requests per minute'})}"></th:block>
+
+        <h3>Slowest traces</h3>
+        <small class="empty">Each app instance keeps the slowest of each minute, and ones that failed.</small>
+        <th:block th:replace="~{fragments/metrics-tables :: traces(${traces})}"></th:block>
     </section>
 </main>
 
