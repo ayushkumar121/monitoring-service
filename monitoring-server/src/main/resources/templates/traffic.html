@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName + ' traffic'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName + ' traffic'}, 'services', ~{::main})}">
 <main>
     <th:block th:replace="~{fragments/service :: header('traffic')}"></th:block>
     <th:block th:replace="~{fragments/service :: cards}"></th:block>
@@ -19,20 +15,9 @@
 
     <div class="table-grid">
         <section th:each="entry : ${rows}" th:with="kind=${entry.key}">
-            <div class="section-header">
-                <h2 th:text="${kind.title}"></h2>
-                <a class="button" th:href="@{/dashboard/services/{id}/traffic/{kind}(id=${service.id},kind=${kind.path})} + '?' + ${range.query}"
-                   th:aria-label="${'Show all ' + kind.title.toLowerCase()}">Show all</a>
-            </div>
+            <div th:replace="~{fragments/service :: show-all(${kind.title}, @{/dashboard/services/{id}/traffic/{kind}(id=${service.id},kind=${kind.path})})}"></div>
             <th:block th:replace="~{fragments/traffic-table :: table(${kind}, ${entry.value})}"></th:block>
         </section>
     </div>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

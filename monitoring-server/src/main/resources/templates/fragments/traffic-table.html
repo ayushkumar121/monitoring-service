@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Needs "service" and "range" in the model, and the side-panel fragment on the page -->
+<!-- Needs "service" and "range" in the model -->
 <th:block th:fragment="table(kind, rows)">
     <table class="traffic" th:unless="${rows.isEmpty()}">
         <thead>
@@ -22,8 +22,8 @@
             </td>
             <td th:if="${kind.name() == 'IPS'}" th:title="${r.countryName()}" th:text="${r.country.isEmpty() ? '–' : r.country}"></td>
             <td th:text="${r.requests}"></td>
-            <td th:text="${#numbers.formatDecimal(r.sharePercent, 1, 1)} + '%'"></td>
-            <td th:text="${#numbers.formatDecimal(r.errorPercent, 1, 1)} + '%'"></td>
+            <td th:text="${@fmt.pct(r.sharePercent)}"></td>
+            <td th:text="${@fmt.pct(r.errorPercent)}"></td>
         </tr>
         </tbody>
     </table>

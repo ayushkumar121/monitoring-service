@@ -2,51 +2,77 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- The name, time range and tabs of a service. Needs "service" and "range" in the model -->
+<!-- These need "service" and "range" in the model -->
+
+<!-- The name, time range and tabs of a service -->
 <th:block th:fragment="header(tab)">
     <div class="page-header">
         <div>
             <div class="title">
-                <a class="icon-button" th:href="@{/dashboard/services}" aria-label="All services" title="All services (Backspace)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m12 19-7-7 7-7"/>
-                        <path d="M19 12H5"/>
-                    </svg>
-                </a>
-                <h1><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></h1>
+                <a th:replace="~{fragments/service :: back-link(@{/dashboard/services}, 'All services')}"></a>
+                <h1 th:replace="~{fragments/service :: heading(null)}"></h1>
             </div>
             <small class="empty"><span th:replace="~{fragments/service :: status(${service})}"></span>
-                Registered <span th:text="${#temporals.format(service.registeredAt, 'd MMM yyyy, HH:mm')}"></span></small>
+                Registered <span th:text="${@fmt.minute(service.registeredAt)}"></span></small>
         </div>
         <div class="toolbar" th:if="${tab != 'settings'}">
             <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
         </div>
     </div>
     <nav class="tabs" aria-label="Service">
-        <a th:href="@{/dashboard/services/{id}/apm(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'apm' ? 'page' : null}">APM</a>
-        <a th:href="@{/dashboard/services/{id}/traffic(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'traffic' ? 'page' : null}">Traffic</a>
-        <a th:href="@{/dashboard/services/{id}/instances(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'instances' ? 'page' : null}">Instances</a>
-        <a th:href="@{/dashboard/services/{id}/logs(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'logs' ? 'page' : null}">Logs</a>
-        <a th:href="@{/dashboard/services/{id}/settings(id=${service.id})} + '?' + ${range.query}" th:attrappend="aria-current=${tab == 'settings' ? 'page' : null}">Settings</a>
+        <a th:each="t : ${ {'apm', 'traffic', 'instances', 'logs', 'settings'} }"
+           th:href="@{/dashboard/services/{id}/{tab}(id=${service.id},tab=${t})} + '?' + ${range.query}"
+           th:attrappend="aria-current=${tab == t ? 'page' : null}"
+           th:text="${t == 'apm' ? 'APM' : #strings.capitalize(t)}"></a>
     </nav>
 </th:block>
 
 <!-- Green if an agent sent data within the last minute, red otherwise -->
 <span th:fragment="status(s)" class="badge" th:classappend="${s.active ? 'good' : 'bad'}"
       th:text="${s.active ? 'Active' : 'Inactive'}"
-      th:title="${s.lastSeenAt == null ? 'No data received yet' : 'Last data ' + #temporals.format(s.lastSeenAt, 'd MMM yyyy, HH:mm:ss')}"></span>
+      th:title="${s.lastSeenAt == null ? 'No data received yet' : 'Last data ' + @fmt.second(s.lastSeenAt)}"></span>
 
-<!-- A back button and title, like the service header's. Without a title it shows "namespace/name",
-     with one "namespace/name/title". Needs "service" in the model -->
-<div th:fragment="back-title(href, label, title)" class="title">
-    <a class="icon-button" th:href="${href}" th:attr="aria-label=${label}" th:title="${label + ' (Backspace)'}">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m12 19-7-7 7-7"/>
-            <path d="M19 12H5"/>
-        </svg>
-    </a>
-    <h1 th:if="${title == null}"><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></h1>
-    <h1 th:unless="${title == null}"><span class="namespace" th:text="${service.fullName + '/'}"></span><span th:text="${title}"></span></h1>
+<!-- The arrow before a page's title. Backspace follows it, see shortcuts.js -->
+<a th:fragment="back-link(href, label)" class="icon-button" th:href="${href}"
+   th:attr="aria-label=${label}" th:title="${label + ' (Backspace)'}">
+    <svg th:replace="~{fragments/layout :: icon('back')}"></svg>
+</a>
+
+<!-- "namespace/name", or with a title "namespace/name/title" -->
+<h1 th:fragment="heading(title)">
+    <th:block th:if="${title == null}"><span class="namespace" th:text="${service.namespace + '/'}"></span><span th:text="${service.name}"></span></th:block>
+    <th:block th:unless="${title == null}"><span class="namespace" th:text="${service.fullName + '/'}"></span><span th:text="${title}"></span></th:block>
+</h1>
+
+<!-- A title with an arrow back to one of the service's tabs -->
+<div th:fragment="back-title(tab, title)" class="title"
+     th:with="href=@{/dashboard/services/{id}/{tab}(id=${service.id},tab=${tab})} + '?' + ${range.query}">
+    <a th:replace="~{fragments/service :: back-link(${href}, 'Back to ' + ${service.fullName} + ${tab == 'apm' ? '' : ' ' + tab})}"></a>
+    <h1 th:replace="~{fragments/service :: heading(${title})}"></h1>
+</div>
+
+<!-- The top of a page that opens in the side panel. The panel shows only the page's "panel" fragment -->
+<div th:fragment="detail-header(tab)" class="page-header">
+    <div th:replace="~{fragments/service :: back-title(${tab}, null)}"></div>
+</div>
+
+<!-- The top of a page listing all rows of a table. Needs "rows" and "limit" in the model -->
+<th:block th:fragment="list-header(tab, title, note)">
+    <div class="page-header">
+        <div th:replace="~{fragments/service :: back-title(${tab}, ${title})}"></div>
+        <div class="toolbar">
+            <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
+            <button th:replace="~{fragments/charts :: download(${rows.isEmpty()})}"></button>
+        </div>
+    </div>
+    <p class="empty" th:if="${rows.size() == limit}">Showing the <span th:text="${limit}"></span> <span th:text="${note}"></span>.</p>
+</th:block>
+
+<!-- A section title with a link to the page listing all its rows -->
+<div th:fragment="show-all(title, href)" class="section-header">
+    <h2 th:text="${title}"></h2>
+    <a class="button" th:href="${href + '?' + range.query}"
+       th:aria-label="${'Show all: ' + title}">Show all</a>
 </div>
 
 <!-- Needs "cards" and "summaryPoints" in the model -->

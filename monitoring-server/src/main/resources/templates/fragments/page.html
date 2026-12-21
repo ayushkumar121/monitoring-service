@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- The whole page around a page's <main>:
+         <html th:replace="~{fragments/page :: page('Title', 'services', ~{::main})}">
+     active is the sidebar item to highlight, or null for pages without the sidebar (login and errors).
+     Kept apart from fragments/layout.html, because everything in this file becomes part of the page. -->
+<html th:fragment="page(title, active, content)" lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Monitoring'">Monitoring</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/sidebar.js}"></script>
+    <script th:src="@{/js/shortcuts.js}" defer></script>
+</head>
+<body th:class="${active == null ? 'centered' : null}">
+
+<th:block th:if="${active != null}">
+    <nav th:replace="~{fragments/layout :: sidebar(${active})}"></nav>
+</th:block>
+
+<main th:replace="${content}"></main>
+
+<th:block th:if="${active != null}">
+    <footer>
+        <small>Monitoring Service</small>
+    </footer>
+
+    <!-- Links with data-panel open here. See panel.js -->
+    <aside id="side-panel" class="side-panel" aria-label="Details" tabindex="-1" hidden>
+        <button type="button" id="side-panel-close" class="side-panel-close" aria-label="Close">&times;</button>
+        <div id="side-panel-content"></div>
+    </aside>
+
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+    <script th:src="@{/js/charts.js}"></script>
+    <script th:src="@{/js/download.js}"></script>
+    <script th:src="@{/js/time-range-input.js}"></script>
+    <script th:src="@{/js/panel.js}"></script>
+</th:block>
+
+</body>
+</html>

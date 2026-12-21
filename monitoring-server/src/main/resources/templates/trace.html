@@ -1,40 +1,36 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${trace.method + ' ' + trace.route + ' trace'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${trace.method + ' ' + trace.route + ' trace'}, 'services', ~{::main})}">
 <main>
     <div class="page-header">
-        <div th:replace="~{fragments/service :: back-title(@{/dashboard/services/{id}/transaction(id=${service.id},method=${trace.method},route=${trace.route})} + '&' + ${range.query}, 'Back to ' + ${trace.route}, 'Trace')}"></div>
+        <div class="title">
+            <a th:replace="~{fragments/service :: back-link(@{/dashboard/services/{id}/transaction(id=${service.id},method=${trace.method},route=${trace.route})} + '&' + ${range.query}, 'Back to ' + ${trace.route})}"></a>
+            <h1 th:replace="~{fragments/service :: heading('Trace')}"></h1>
+        </div>
     </div>
 
     <h2 class="endpoint"><span th:replace="~{fragments/metrics-tables :: verb(${trace.method})}"></span><span th:text="${trace.route}"></span></h2>
 
     <dl>
         <dt>Started</dt>
-        <dd th:text="${#temporals.format(trace.startedAt, 'd MMM yyyy, HH:mm:ss.SSS')}"></dd>
+        <dd th:text="${@fmt.time(trace.startedAt, 'd MMM yyyy, HH:mm:ss.SSS')}"></dd>
         <dt>Duration</dt>
-        <dd th:text="${#numbers.formatDecimal(trace.durationMs, 1, 1)} + ' ms'"></dd>
+        <dd th:text="${@fmt.ms(trace.durationMs)}"></dd>
         <dt>Status</dt>
         <dd><span class="badge" th:classappend="${trace.failed() ? 'bad' : 'good'}"
                   th:text="${trace.background() ? (trace.failed() ? 'Failed' : 'OK') : trace.status}"></span></dd>
         <dt>Database</dt>
-        <dd th:text="${trace.dbCalls + (trace.dbCalls == 1 ? ' call, ' : ' calls, ')
-                     + #numbers.formatDecimal(trace.dbMs, 1, 1) + ' ms ('
-                     + #numbers.formatDecimal(trace.dbPercent(), 1, 0) + '% of the time)'}"></dd>
+        <dd th:text="${trace.dbCalls + (trace.dbCalls == 1 ? ' call, ' : ' calls, ') + @fmt.ms(trace.dbMs)
+                     + ' (' + @fmt.num(trace.dbPercent(), 0) + '% of the time)'}"></dd>
         <th:block th:if="${trace.externalCalls > 0}">
             <dt>HTTP calls</dt>
-            <dd th:text="${trace.externalCalls + (trace.externalCalls == 1 ? ' call, ' : ' calls, ')
-                         + #numbers.formatDecimal(trace.externalMs, 1, 1) + ' ms ('
-                         + #numbers.formatDecimal(trace.externalPercent(), 1, 0) + '% of the time)'}"></dd>
+            <dd th:text="${trace.externalCalls + (trace.externalCalls == 1 ? ' call, ' : ' calls, ') + @fmt.ms(trace.externalMs)
+                         + ' (' + @fmt.num(trace.externalPercent(), 0) + '% of the time)'}"></dd>
         </th:block>
         <th:block th:if="${trace.errorType}">
             <dt>Error</dt>
             <dd>
-                <a th:if="${trace.errorId}" th:title="${trace.errorType}" th:text="${trace.shortErrorType()}"
-                   th:href="@{/dashboard/services/{id}/errors/{errorId}(id=${service.id},errorId=${trace.errorId})} + '?' + ${range.query}"></a>
+                <a th:if="${trace.errorId}" th:href="@{/dashboard/services/{id}/errors/{errorId}(id=${service.id},errorId=${trace.errorId})} + '?' + ${range.query}" th:title="${trace.errorType}" th:text="${trace.shortErrorType()}"></a>
                 <span th:unless="${trace.errorId}" th:title="${trace.errorType}" th:text="${trace.shortErrorType()}"></span>
                 <small class="empty" th:if="${trace.errorMessage}" th:text="${trace.errorMessage}"></small>
             </dd>
@@ -42,63 +38,57 @@
     </dl>
 
     <section th:attr="data-rows=${timelineJson}, data-name=${service.fullName + ' trace ' + trace.traceId}">
-    <div class="section-header">
-        <h3>Timeline</h3>
-        <button th:replace="~{fragments/charts :: download(false)}"></button>
-    </div>
-    <div class="waterfall" role="table" aria-label="What happened during the transaction">
-        <div class="waterfall-row total" role="row">
-            <div class="waterfall-name" role="cell">
-                <span th:replace="~{fragments/metrics-tables :: verb(${trace.method})}"></span><span th:text="${trace.route}"></span>
-            </div>
-            <div class="waterfall-track" role="cell">
-                <div class="waterfall-bar" th:classappend="${trace.failed() ? 'failed' : ''}" style="left: 0; width: 100%"></div>
-            </div>
-            <div class="waterfall-time" role="cell" th:text="${#numbers.formatDecimal(trace.durationMs, 1, 1)} + ' ms'"></div>
+        <div class="section-header">
+            <h3>Timeline</h3>
+            <button th:replace="~{fragments/charts :: download(false)}"></button>
         </div>
-        <div class="waterfall-row" role="row" th:each="s : ${trace.segments}" th:classappend="${s.repeated() ? 'repeated' : ''}">
-            <div class="waterfall-name" role="cell" th:title="${s.name}">
-                <span th:replace="~{fragments/metrics-tables :: verb(${s.verb()})}"></span>
-                <span class="kind" th:if="${s.http()}">HTTP</span>
-                <a th:if="${s.queryId}" th:text="${s.target()}"
-                   th:href="@{/dashboard/services/{id}/queries/{queryId}(id=${service.id},queryId=${s.queryId})} + '?' + ${range.query}"></a>
-                <span th:unless="${s.queryId}" th:text="${s.target()}"></span>
-                <span class="badge warning" th:if="${s.repeated()}" th:text="'×' + ${s.count}"
-                      th:title="${s.http() ? 'The same call was made this many times in a row' : 'The same query ran this many times in a row, as in an N+1 loop'}"></span>
-                <span class="badge bad" th:if="${s.errors > 0}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"
-                      th:title="${s.http() ? 'An exception, or a status of 400 or more' : null}"></span>
-                <small class="empty" th:text="${s.detail()}"></small>
+        <div class="waterfall" role="table" aria-label="What happened during the transaction">
+            <div class="waterfall-row total" role="row">
+                <div class="waterfall-name" role="cell">
+                    <span th:replace="~{fragments/metrics-tables :: verb(${trace.method})}"></span><span th:text="${trace.route}"></span>
+                </div>
+                <div class="waterfall-track" role="cell">
+                    <div class="waterfall-bar" th:classappend="${trace.failed() ? 'failed' : ''}" style="left: 0; width: 100%"></div>
+                </div>
+                <div class="waterfall-time" role="cell" th:text="${@fmt.ms(trace.durationMs)}"></div>
             </div>
-            <div class="waterfall-track" role="cell">
-                <div class="waterfall-bar" th:classappend="${(s.http() ? 'http' : 'db') + (s.errors > 0 ? ' failed' : '')}"
-                     th:style="'left: ' + ${#numbers.formatDecimal(s.leftPercent, 1, 2, 'POINT')} + '%; width: ' + ${#numbers.formatDecimal(s.widthPercent, 1, 2, 'POINT')} + '%'"
-                     th:title="'Starts at ' + ${#numbers.formatDecimal(s.offsetMs, 1, 1)} + ' ms'"></div>
+            <div class="waterfall-row" role="row" th:each="s : ${trace.segments}" th:classappend="${s.repeated() ? 'repeated' : ''}">
+                <div class="waterfall-name" role="cell" th:title="${s.name}">
+                    <span th:replace="~{fragments/metrics-tables :: verb(${s.verb()})}"></span>
+                    <span class="kind" th:if="${s.http()}">HTTP</span>
+                    <a th:if="${s.queryId}" th:text="${s.target()}"
+                       th:href="@{/dashboard/services/{id}/queries/{queryId}(id=${service.id},queryId=${s.queryId})} + '?' + ${range.query}"></a>
+                    <span th:unless="${s.queryId}" th:text="${s.target()}"></span>
+                    <span class="badge warning" th:if="${s.repeated()}" th:text="'×' + ${s.count}"
+                          th:title="${s.http() ? 'The same call was made this many times in a row' : 'The same query ran this many times in a row, as in an N+1 loop'}"></span>
+                    <span class="badge bad" th:if="${s.errors > 0}" th:text="${s.errors == 1 ? 'Failed' : s.errors + ' failed'}"
+                          th:title="${s.http() ? 'An exception, or a status of 400 or more' : null}"></span>
+                    <small class="empty" th:text="${s.detail()}"></small>
+                </div>
+                <div class="waterfall-track" role="cell">
+                    <div class="waterfall-bar" th:classappend="${(s.http() ? 'http' : 'db') + (s.errors > 0 ? ' failed' : '')}"
+                         th:style="'left: ' + ${#numbers.formatDecimal(s.leftPercent, 1, 2, 'POINT')} + '%; width: ' + ${#numbers.formatDecimal(s.widthPercent, 1, 2, 'POINT')} + '%'"
+                         th:title="'Starts at ' + ${@fmt.ms(s.offsetMs)}"></div>
+                </div>
+                <div class="waterfall-time" role="cell" th:text="${@fmt.ms(s.durationMs)}"></div>
             </div>
-            <div class="waterfall-time" role="cell" th:text="${#numbers.formatDecimal(s.durationMs, 1, 1)} + ' ms'"></div>
+            <div class="waterfall-row" role="row" th:if="${trace.errorType}">
+                <details class="waterfall-error" role="cell">
+                    <summary>
+                        <span class="badge bad" th:text="${trace.shortErrorType()}" th:title="${trace.errorType}"></span>
+                        <small class="empty" th:if="${trace.errorMessage}" th:text="${trace.errorMessage}"></small>
+                    </summary>
+                    <pre class="stack-trace" tabindex="0" th:if="${trace.errorStackTrace}" th:text="${trace.errorStackTrace}"></pre>
+                    <p class="empty" th:unless="${trace.errorStackTrace}">No stack trace kept for this error.</p>
+                    <a th:if="${trace.errorId}" th:href="@{/dashboard/services/{id}/errors/{errorId}(id=${service.id},errorId=${trace.errorId})} + '?' + ${range.query}">All occurrences of this error</a>
+                </details>
+            </div>
         </div>
-        <div class="waterfall-row" role="row" th:if="${trace.errorType}">
-            <details class="waterfall-error" role="cell">
-                <summary>
-                    <span class="badge bad" th:text="${trace.shortErrorType()}" th:title="${trace.errorType}"></span>
-                    <small class="empty" th:if="${trace.errorMessage}" th:text="${trace.errorMessage}"></small>
-                </summary>
-                <pre class="stack-trace" tabindex="0" th:if="${trace.errorStackTrace}" th:text="${trace.errorStackTrace}"></pre>
-                <p class="empty" th:unless="${trace.errorStackTrace}">No stack trace kept for this error.</p>
-                <a th:if="${trace.errorId}" th:href="@{/dashboard/services/{id}/errors/{errorId}(id=${service.id},errorId=${trace.errorId})} + '?' + ${range.query}">All occurrences of this error</a>
-            </details>
-        </div>
-    </div>
-    <p class="empty" th:if="${trace.segments.isEmpty()}">No database or HTTP calls in this transaction.</p>
-    <p class="empty" th:if="${trace.truncated}">Only the first 200 different calls are shown. The totals above include all of them.</p>
-    <p class="empty" th:unless="${trace.segments.isEmpty()}">
-        Time in the app itself: <span th:text="${#numbers.formatDecimal(trace.appMs(), 1, 1)}"></span> ms
-    </p>
+        <p class="empty" th:if="${trace.segments.isEmpty()}">No database or HTTP calls in this transaction.</p>
+        <p class="empty" th:if="${trace.truncated}">Only the first 200 different calls are shown. The totals above include all of them.</p>
+        <p class="empty" th:unless="${trace.segments.isEmpty()}">
+            Time in the app itself: <span th:text="${@fmt.ms(trace.appMs())}"></span>
+        </p>
     </section>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<script th:src="@{/js/download.js}"></script>
-
-</body>
 </html>

@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('NAMESPACES')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('namespaces')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('NAMESPACES', 'namespaces', ~{::main})}">
 <main>
     <h1>NAMESPACES</h1>
 
@@ -36,8 +32,4 @@
     </table>
     <p class="empty" th:if="${namespaces.isEmpty()}">No namespaces yet.</p>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

@@ -1,8 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Log in')}"></head>
-<body class="centered">
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('Log in', null, ~{::main})}">
 <main>
     <h1>Monitoring</h1>
 
@@ -21,6 +19,4 @@
         <button type="submit">Log in</button>
     </form>
 </main>
-
-</body>
 </html>

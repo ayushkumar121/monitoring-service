@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName + ' logs'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName + ' logs'}, 'services', ~{::main})}">
 <main>
     <th:block th:replace="~{fragments/service :: header('logs')}"></th:block>
 
@@ -20,11 +16,7 @@
         <button type="submit">Search</button>
         <a class="icon-button" aria-label="Download all matching logs" title="Download all matching logs"
            th:href="@{/dashboard/services/{id}/logs/download(id=${service.id},level=${filter.level},text=${filter.text})} + '&' + ${range.query}">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 15V3"/>
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <path d="m7 10 5 5 5-5"/>
-            </svg>
+            <svg th:replace="~{fragments/layout :: icon('download')}"></svg>
         </a>
     </form>
 
@@ -39,10 +31,10 @@
         </thead>
         <tbody>
         <tr th:each="l : ${lines}">
-            <td th:text="${#temporals.format(l.time(), 'd MMM, HH:mm:ss.SSS')}"></td>
+            <td th:text="${@fmt.time(l.time(), 'd MMM, HH:mm:ss.SSS')}"></td>
             <td class="operation">
                 <a data-panel th:title="${l.message}" th:href="@{/dashboard/services/{id}/logs/{logId}(id=${service.id},logId=${l.id})} + '?' + ${range.query}">
-                    <span class="verb" th:classappend="${'level-' + l.level.toLowerCase()}" th:text="${l.level}"></span><span th:text="${l.message.isBlank() ? '(no message)' : l.message}"></span>
+                    <span th:replace="~{fragments/metrics-tables :: level(${l.level})}"></span><span th:text="${l.message.isBlank() ? '(no message)' : l.message}"></span>
                     <small class="empty" th:text="${l.shortLogger()}"></small></a>
             </td>
             <td class="thread" th:title="${l.thread}" th:text="${l.thread}"></td>
@@ -58,11 +50,4 @@
         <a class="button" th:href="@{/dashboard/services/{id}/logs(id=${service.id},level=${filter.level},text=${filter.text},before=${older})} + '&' + ${range.query}">Older</a>
     </p>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

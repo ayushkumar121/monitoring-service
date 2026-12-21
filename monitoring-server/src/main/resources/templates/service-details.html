@@ -1,30 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName}, 'services', ~{::main})}">
 <main>
     <th:block th:replace="~{fragments/service :: header('apm')}"></th:block>
     <th:block th:replace="~{fragments/service :: cards}"></th:block>
 
-    <div class="section-header">
-        <h2>Top transactions</h2>
-        <a class="button" th:href="@{/dashboard/services/{id}/transactions(id=${service.id})} + '?' + ${range.query}">Show all</a>
-    </div>
+    <div th:replace="~{fragments/service :: show-all('Top transactions', @{/dashboard/services/{id}/transactions(id=${service.id})})}"></div>
     <th:block th:replace="~{fragments/metrics-tables :: transactions(${endpoints})}"></th:block>
 
-    <div class="section-header">
-        <h2>Top database queries</h2>
-        <a class="button" th:href="@{/dashboard/services/{id}/queries(id=${service.id})} + '?' + ${range.query}">Show all</a>
-    </div>
+    <div th:replace="~{fragments/service :: show-all('Top database queries', @{/dashboard/services/{id}/queries(id=${service.id})})}"></div>
     <th:block th:replace="~{fragments/metrics-tables :: queries(${queries})}"></th:block>
 
-    <div class="section-header">
-        <h2>Top errors</h2>
-        <a class="button" th:href="@{/dashboard/services/{id}/errors(id=${service.id})} + '?' + ${range.query}">Show all</a>
-    </div>
+    <div th:replace="~{fragments/service :: show-all('Top errors', @{/dashboard/services/{id}/errors(id=${service.id})})}"></div>
     <th:block th:replace="~{fragments/metrics-tables :: errors(${errors})}"></th:block>
 
     <section th:if="${hasJvm}" th:attr="data-points=${jvmPoints}, data-name=${service.fullName + ' jvm'}">
@@ -33,35 +20,11 @@
             <button th:replace="~{fragments/charts :: download(false)}"></button>
         </div>
         <small class="empty">Average across running copies of the service</small>
-        <div class="chart-grid">
-            <div>
-                <h3>CPU</h3>
-                <div class="chart"><canvas data-series="cpuPercent:CPU" data-unit="%" data-max="100" role="img" aria-label="CPU use"></canvas></div>
-            </div>
-            <div>
-                <h3>Heap memory</h3>
-                <div class="chart"><canvas data-series="heapUsedMb:Used, heapMaxMb:Limit" data-unit=" MB" role="img" aria-label="Heap memory used and its limit"></canvas></div>
-            </div>
-            <div>
-                <h3>Garbage collection pauses per minute</h3>
-                <div class="chart"><canvas data-series="gcMillisPerMinute:Paused" data-unit=" ms" data-max="10" role="img" aria-label="Garbage collection pause time per minute"></canvas></div>
-            </div>
-            <div>
-                <h3>Threads</h3>
-                <div class="chart"><canvas data-series="threads:Threads" role="img" aria-label="Number of threads"></canvas></div>
-            </div>
-        </div>
+        <div th:replace="~{fragments/charts :: jvm}"></div>
     </section>
     <th:block th:unless="${hasJvm}">
         <h2>JVM</h2>
         <p class="empty">No JVM metrics recorded in this period.</p>
     </th:block>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

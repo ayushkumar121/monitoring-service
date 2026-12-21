@@ -1,16 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${error.shortType})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${error.shortType}, 'services', ~{::main})}">
 <main>
-    <div class="page-header">
-        <div th:replace="~{fragments/service :: back-title(@{/dashboard/services/{id}/apm(id=${service.id})} + '?' + ${range.query}, 'Back to ' + ${service.fullName}, null)}"></div>
-    </div>
+    <div th:replace="~{fragments/service :: detail-header('apm')}"></div>
 
-    <!-- The side panel shows only this part -->
     <section th:fragment="panel" th:attr="data-points=${points}, data-name=${service.fullName + ' ' + error.shortType}">
         <div class="page-header">
             <h2 class="endpoint" th:text="${error.shortType}"></h2>
@@ -25,13 +18,12 @@
             <dt>Where</dt>
             <dd th:text="${error.location}"></dd>
             <dt>First seen</dt>
-            <dd th:text="${#temporals.format(error.firstSeen, 'd MMM yyyy, HH:mm:ss')}"></dd>
+            <dd th:text="${@fmt.second(error.firstSeen)}"></dd>
             <dt>Last seen</dt>
-            <dd th:text="${#temporals.format(error.lastSeen, 'd MMM yyyy, HH:mm:ss')}"></dd>
+            <dd th:text="${@fmt.second(error.lastSeen)}"></dd>
         </dl>
 
-        <h3>Errors per minute</h3>
-        <div class="chart"><canvas data-series="perMinute:Errors" data-max="4" data-color="#ec4647" role="img" aria-label="Errors per minute"></canvas></div>
+        <div th:replace="~{fragments/charts :: chart('Errors per minute', 'perMinute:Errors', null, 4, '#ec4647')}"></div>
 
         <div th:attr="data-rows=${tracesJson}, data-name=${service.fullName + ' ' + error.shortType + ' traces'}">
             <div class="section-header">
@@ -47,10 +39,4 @@
         </th:block>
     </section>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

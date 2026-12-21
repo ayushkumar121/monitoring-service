@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('SERVICES')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('SERVICES', 'services', ~{::main})}">
 <main>
     <h1>SERVICES</h1>
     <p class="notice" role="status" th:if="${deleted}">Service deleted.</p>
@@ -22,7 +18,7 @@
             <td><a th:href="@{/dashboard/services/{id}/apm(id=${s.id})}" th:text="${s.name}"></a></td>
             <td><span th:replace="~{fragments/service :: status(${s})}"></span></td>
             <td th:text="${s.namespace}"></td>
-            <td th:text="${#temporals.format(s.registeredAt, 'd MMM yyyy, HH:mm')}"></td>
+            <td th:text="${@fmt.minute(s.registeredAt)}"></td>
         </tr>
         </tbody>
     </table>
@@ -30,8 +26,4 @@
         No services yet. Services appear here once an agent sends data to one of your namespaces.
     </p>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

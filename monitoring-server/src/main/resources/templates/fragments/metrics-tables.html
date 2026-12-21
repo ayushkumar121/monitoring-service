@@ -2,10 +2,11 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- These need "service" and "range" in the model, and the side-panel fragment on the page -->
+<!-- These need "service" and "range" in the model -->
 
-<!-- An HTTP method or the first word of a query -->
+<!-- An HTTP method or the first word of a query, and a log level -->
 <span th:fragment="verb(name)" class="verb" th:classappend="${name.toLowerCase()}" th:text="${name}"></span>
+<span th:fragment="level(name)" class="verb" th:classappend="${'level-' + name.toLowerCase()}" th:text="${name}"></span>
 
 <!-- Requests by endpoint, and runs of scheduled and async methods (JOB) -->
 <th:block th:fragment="transactions(endpoints)">
@@ -26,14 +27,14 @@
             <td class="operation">
                 <a data-panel th:title="${e.method + ' ' + e.route}"
                    th:href="@{/dashboard/services/{id}/transaction(id=${service.id},method=${e.method},route=${e.route})} + '&' + ${range.query}">
-                    <span th:replace="~{:: verb(${e.method})}"></span><span th:text="${e.route}"></span></a>
+                    <span th:replace="~{fragments/metrics-tables :: verb(${e.method})}"></span><span th:text="${e.route}"></span></a>
             </td>
             <td th:text="${e.requests}"></td>
-            <td th:text="${#numbers.formatDecimal(e.requestsPerMinute, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(e.avgMs, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(e.p95Ms, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(e.maxMs, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(e.errorPercent, 1, 1)} + '%'"></td>
+            <td th:text="${@fmt.num(e.requestsPerMinute)}"></td>
+            <td th:text="${@fmt.num(e.avgMs)}"></td>
+            <td th:text="${@fmt.num(e.p95Ms)}"></td>
+            <td th:text="${@fmt.num(e.maxMs)}"></td>
+            <td th:text="${@fmt.pct(e.errorPercent)}"></td>
         </tr>
         </tbody>
     </table>
@@ -58,13 +59,13 @@
         <tbody>
         <tr th:each="t : ${traces}">
             <td><a th:href="@{/dashboard/services/{id}/traces/{traceId}(id=${service.id},traceId=${t.traceId})} + '?' + ${range.query}"
-                   th:text="${#temporals.format(t.startedAt, 'd MMM, HH:mm:ss')}"></a></td>
-            <td th:text="${#numbers.formatDecimal(t.durationMs, 1, 1)}"></td>
+                   th:text="${@fmt.time(t.startedAt, 'd MMM, HH:mm:ss')}"></a></td>
+            <td th:text="${@fmt.num(t.durationMs)}"></td>
             <td><span class="badge" th:classappend="${t.failed() ? 'bad' : 'good'}" th:text="${t.method == 'JOB' ? (t.failed() ? 'Failed' : 'OK') : t.status}"></span></td>
             <td th:text="${t.dbCalls}"></td>
-            <td th:text="${#numbers.formatDecimal(t.dbMs, 1, 1)}"></td>
+            <td th:text="${@fmt.num(t.dbMs)}"></td>
             <td th:text="${t.externalCalls}"></td>
-            <td th:text="${#numbers.formatDecimal(t.externalMs, 1, 1)}"></td>
+            <td th:text="${@fmt.num(t.externalMs)}"></td>
             <td th:text="${t.shortErrorType() ?: ''}" th:title="${t.errorType}"></td>
         </tr>
         </tbody>
@@ -90,15 +91,15 @@
             <td class="operation">
                 <a data-panel th:title="${q.sql}"
                    th:href="@{/dashboard/services/{id}/queries/{queryId}(id=${service.id},queryId=${q.id})} + '?' + ${range.query}">
-                    <span th:replace="~{:: verb(${q.verb()})}"></span><span th:text="${q.target()}"></span>
+                    <span th:replace="~{fragments/metrics-tables :: verb(${q.verb()})}"></span><span th:text="${q.target()}"></span>
                     <small class="empty" th:text="${q.sql}"></small></a>
             </td>
             <td th:text="${q.executions}"></td>
-            <td th:text="${#numbers.formatDecimal(q.perMinute, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(q.avgMs, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(q.p95Ms, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(q.maxMs, 1, 1)}"></td>
-            <td th:text="${#numbers.formatDecimal(q.errorPercent, 1, 1)} + '%'"></td>
+            <td th:text="${@fmt.num(q.perMinute)}"></td>
+            <td th:text="${@fmt.num(q.avgMs)}"></td>
+            <td th:text="${@fmt.num(q.p95Ms)}"></td>
+            <td th:text="${@fmt.num(q.maxMs)}"></td>
+            <td th:text="${@fmt.pct(q.errorPercent)}"></td>
         </tr>
         </tbody>
     </table>
@@ -124,7 +125,7 @@
             </td>
             <td th:text="${e.location}"></td>
             <td th:text="${e.occurrences}"></td>
-            <td th:text="${#temporals.format(e.lastSeen, 'd MMM yyyy, HH:mm')}"></td>
+            <td th:text="${@fmt.minute(e.lastSeen)}"></td>
         </tr>
         </tbody>
     </table>

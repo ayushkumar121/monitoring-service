@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('SETTINGS')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('settings')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('SETTINGS', 'settings', ~{::main})}">
 <main>
     <h1>SETTINGS</h1>
 
@@ -40,8 +36,4 @@
         </form>
     </section>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

@@ -11,24 +11,31 @@
 <!-- Use inside an element with data-points or data-rows. See download.js -->
 <button th:fragment="download(disabled)" type="button" class="icon-button" data-download
         aria-label="Download data" title="Download data" th:disabled="${disabled}">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 15V3"/>
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <path d="m7 10 5 5 5-5"/>
-    </svg>
+    <svg th:replace="~{fragments/layout :: icon('download')}"></svg>
 </button>
 
-<!-- Use inside an element with data-points. See charts.js -->
+<!-- One chart, inside an element with data-points. See charts.js.
+     series is "field:Label, field:Label". unit, max and color may be null -->
+<div th:fragment="chart(title, series, unit, max, color)">
+    <h3 th:text="${title}"></h3>
+    <div class="chart"><canvas role="img" th:aria-label="${title}"
+                               th:attr="data-series=${series}, data-unit=${unit}, data-max=${max}, data-color=${color}"></canvas></div>
+</div>
+
+<!-- Throughput, response time and errors, from LatencyPoint -->
 <th:block th:fragment="latency(countTitle)">
-    <h3 th:text="${countTitle}"></h3>
-    <div class="chart"><canvas data-series="perMinute:Per minute" data-max="4" role="img" th:aria-label="${countTitle}"></canvas></div>
-
-    <h3>Response time</h3>
-    <div class="chart"><canvas data-series="avgMs:Average, p95Ms:p95" data-unit=" ms" role="img" aria-label="Average and p95 response time"></canvas></div>
-
-    <h3>Error rate</h3>
-    <div class="chart"><canvas data-series="errorPercent:Errors" data-unit="%" data-max="100" data-color="#ec4647" role="img" aria-label="Error rate"></canvas></div>
+    <div th:replace="~{fragments/charts :: chart(${countTitle}, 'perMinute:Per minute', null, 4, null)}"></div>
+    <div th:replace="~{fragments/charts :: chart('Response time', 'avgMs:Average, p95Ms:p95', ' ms', null, null)}"></div>
+    <div th:replace="~{fragments/charts :: chart('Error rate', 'errorPercent:Errors', '%', 100, '#ec4647')}"></div>
 </th:block>
+
+<!-- From JvmPoint -->
+<div th:fragment="jvm" class="chart-grid">
+    <div th:replace="~{fragments/charts :: chart('CPU', 'cpuPercent:CPU', '%', 100, null)}"></div>
+    <div th:replace="~{fragments/charts :: chart('Heap memory', 'heapUsedMb:Used, heapMaxMb:Limit', ' MB', null, null)}"></div>
+    <div th:replace="~{fragments/charts :: chart('Garbage collection pauses per minute', 'gcMillisPerMinute:Paused', ' ms', 10, null)}"></div>
+    <div th:replace="~{fragments/charts :: chart('Threads', 'threads:Threads', null, null, null)}"></div>
+</div>
 
 </body>
 </html>

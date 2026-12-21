@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName + ' settings'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName + ' settings'}, 'services', ~{::main})}">
 <main>
     <th:block th:replace="~{fragments/service :: header('settings')}"></th:block>
 
@@ -55,19 +51,15 @@
                     th:title="${service.active ? 'The agent is still sending data' : null}">Delete service</button>
         </form>
     </th:block>
+
+    <script>
+        document.getElementById('retention').addEventListener('submit', event => {
+            const shorter = [...event.target.querySelectorAll('input[type=number]')]
+                .some(input => Number(input.value) < Number(input.defaultValue));
+            if (shorter && !confirm('Keep data for a shorter time? Anything older will be deleted and can\'t be recovered.')) {
+                event.preventDefault();
+            }
+        });
+    </script>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<script>
-    document.getElementById('retention').addEventListener('submit', event => {
-        const shorter = [...event.target.querySelectorAll('input[type=number]')]
-            .some(input => Number(input.value) < Number(input.defaultValue));
-        if (shorter && !confirm('Keep data for a shorter time? Anything older will be deleted and can\'t be recovered.')) {
-            event.preventDefault();
-        }
-    });
-</script>
-
-</body>
 </html>

@@ -1,27 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName + ' queries'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName + ' queries'}, 'services', ~{::main})}">
 <main th:attr="data-rows=${rowsJson}, data-name=${service.fullName + ' queries'}">
-    <div class="page-header">
-        <div th:replace="~{fragments/service :: back-title(@{/dashboard/services/{id}/apm(id=${service.id})} + '?' + ${range.query}, 'Back to ' + ${service.fullName}, 'Database queries')}"></div>
-        <div class="toolbar">
-            <th:block th:replace="~{fragments/charts :: time-range}"></th:block>
-            <button th:replace="~{fragments/charts :: download(${rows.isEmpty()})}"></button>
-        </div>
-    </div>
-
-    <p class="empty" th:if="${rows.size() == limit}">Showing the <span th:text="${limit}"></span> that used the most time.</p>
+    <th:block th:replace="~{fragments/service :: list-header('apm', 'Database queries', 'that used the most time')}"></th:block>
     <th:block th:replace="~{fragments/metrics-tables :: queries(${rows})}"></th:block>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

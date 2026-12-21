@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${service.fullName + ' instances'})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${service.fullName + ' instances'}, 'services', ~{::main})}">
 <main>
     <th:block th:replace="~{fragments/service :: header('instances')}"></th:block>
 
@@ -35,7 +31,7 @@
                 <tr th:each="i : ${instances}" th:classappend="${i.active ? '' : 'stopped'}">
                     <td class="instance-name">
                         <span class="dot" th:classappend="${i.active ? 'good' : 'bad'}"
-                              th:title="${(i.active ? 'Running' : 'Stopped') + ', last data ' + #temporals.format(i.lastSeen, 'd MMM yyyy, HH:mm:ss')}"></span>
+                              th:title="${(i.active ? 'Running' : 'Stopped') + ', last data ' + @fmt.second(i.lastSeen)}"></span>
                         <div>
                             <a data-panel th:text="${i.displayName()}" th:title="${i.instance}"
                                th:href="@{/dashboard/services/{id}/instances/details(id=${service.id},instance=${i.instance})} + '&' + ${range.query}"></a>
@@ -46,24 +42,24 @@
                         </div>
                     </td>
                     <td th:text="${i.uptime() ?: 'Stopped'}"
-                        th:title="${i.startedAt == null ? null : 'Started ' + #temporals.format(i.startedAt, 'd MMM yyyy, HH:mm')}"></td>
-                    <td th:text="${#numbers.formatDecimal(i.requestsPerMinute, 1, 1)}"></td>
-                    <td th:text="${i.avgMs == null ? '–' : #numbers.formatDecimal(i.avgMs, 1, 1)}"></td>
-                    <td th:text="${i.p95Ms == null ? '–' : #numbers.formatDecimal(i.p95Ms, 1, 1)}"></td>
-                    <td th:text="${i.errorPercent == null ? '–' : #numbers.formatDecimal(i.errorPercent, 1, 1) + '%'}"></td>
+                        th:title="${i.startedAt == null ? null : 'Started ' + @fmt.minute(i.startedAt)}"></td>
+                    <td th:text="${@fmt.num(i.requestsPerMinute)}"></td>
+                    <td th:text="${@fmt.num(i.avgMs)}"></td>
+                    <td th:text="${@fmt.num(i.p95Ms)}"></td>
+                    <td th:text="${@fmt.pct(i.errorPercent)}"></td>
                     <td>
                         <th:block th:if="${i.heapPercent() != null}">
-                            <div class="meter" th:title="${#numbers.formatDecimal(i.heapPercent(), 1, 0) + '% of the limit'}">
+                            <div class="meter" th:title="${@fmt.num(i.heapPercent(), 0) + '% of the limit'}">
                                 <div th:style="${'width:' + #numbers.formatDecimal(i.heapPercent(), 1, 1, 'POINT') + '%'}"
                                      th:classappend="${i.heapPercent() >= 85 ? 'bad' : (i.heapPercent() >= 70 ? 'warning' : '')}"></div>
                             </div>
-                            <small th:text="${#numbers.formatDecimal(i.heapUsedMb, 1, 0) + ' / ' + #numbers.formatDecimal(i.heapMaxMb, 1, 0) + ' MB'}"></small>
+                            <small th:text="${@fmt.num(i.heapUsedMb, 0) + ' / ' + @fmt.num(i.heapMaxMb, 0) + ' MB'}"></small>
                         </th:block>
                         <th:block th:if="${i.heapPercent() == null}">–</th:block>
                     </td>
-                    <td th:text="${i.cpuPercent == null ? '–' : #numbers.formatDecimal(i.cpuPercent, 1, 1) + '%'}"></td>
-                    <td th:text="${i.threads == null ? '–' : #numbers.formatDecimal(i.threads, 1, 0)}"></td>
-                    <td th:text="${i.gcMillisPerMinute == null ? '–' : #numbers.formatDecimal(i.gcMillisPerMinute, 1, 0)}"></td>
+                    <td th:text="${@fmt.pct(i.cpuPercent)}"></td>
+                    <td th:text="${@fmt.num(i.threads, 0)}"></td>
+                    <td th:text="${@fmt.num(i.gcMillisPerMinute, 0)}"></td>
                     <td>
                         <th:block th:if="${i.jvmVersion != null}">
                             <span th:text="${'Java ' + i.jvmVersion}" th:title="${i.jvmVersion}" class="truncate"></span>
@@ -78,11 +74,4 @@
         <p class="empty" th:if="${instances.isEmpty()}">No instances ran in this period.</p>
     </section>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-<th:block th:replace="~{fragments/layout :: side-panel}"></th:block>
-<th:block th:replace="~{fragments/layout :: chart-scripts}"></th:block>
-
-</body>
 </html>

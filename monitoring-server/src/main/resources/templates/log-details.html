@@ -1,21 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Log')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('services')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('Log', 'services', ~{::main})}">
 <main>
-    <div class="page-header">
-        <div th:replace="~{fragments/service :: back-title(@{/dashboard/services/{id}/logs(id=${service.id})} + '?' + ${range.query}, 'Back to ' + ${service.fullName} + ' logs', null)}"></div>
-    </div>
+    <div th:replace="~{fragments/service :: detail-header('logs')}"></div>
 
-    <!-- The side panel shows only this part -->
     <section th:fragment="panel">
-        <h2 class="endpoint"><span class="verb" th:classappend="${'level-' + line.level.toLowerCase()}" th:text="${line.level}"></span><span th:text="${line.shortLogger()}"></span></h2>
+        <h2 class="endpoint"><span th:replace="~{fragments/metrics-tables :: level(${line.level})}"></span><span th:text="${line.shortLogger()}"></span></h2>
         <dl>
             <dt>Time</dt>
-            <dd th:text="${#temporals.format(line.time(), 'd MMM yyyy, HH:mm:ss.SSS')}"></dd>
+            <dd th:text="${@fmt.time(line.time(), 'd MMM yyyy, HH:mm:ss.SSS')}"></dd>
             <dt>Logger</dt>
             <dd class="long" th:text="${line.logger}"></dd>
             <dt>Thread</dt>
@@ -35,8 +28,4 @@
         </th:block>
     </section>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

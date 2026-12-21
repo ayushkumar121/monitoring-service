@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('USERS')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('users')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('USERS', 'users', ~{::main})}">
 <main>
     <h1>USERS</h1>
 
@@ -47,7 +43,7 @@
                 </div>
                 <span class="empty" th:if="${u.memberships.isEmpty()}">None</span>
             </td>
-            <td th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}"></td>
+            <td th:text="${@fmt.date(u.createdAt)}"></td>
             <td>
                 <div class="actions" th:unless="${u.serviceAccount}">
                     <form method="post" th:action="@{/dashboard/admin/users/{id}/password(id=${u.id})}"
@@ -64,8 +60,4 @@
         </tbody>
     </table>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

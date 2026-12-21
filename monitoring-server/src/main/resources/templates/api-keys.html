@@ -1,10 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('KEYS')}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('keys')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page('KEYS', 'keys', ~{::main})}">
 <main>
     <h1>KEYS</h1>
 
@@ -46,7 +42,7 @@
             <tr th:each="k : ${keys}">
                 <td th:text="${k.name}"></td>
                 <td th:text="${k.namespace}"></td>
-                <td th:text="${#temporals.format(k.createdAt, 'd MMM yyyy, HH:mm')}"></td>
+                <td th:text="${@fmt.minute(k.createdAt)}"></td>
                 <td th:text="${k.revoked} ? 'Revoked' : 'Active'"></td>
                 <td>
                     <form method="post" th:unless="${k.revoked}"
@@ -61,8 +57,4 @@
         <p class="empty" th:if="${keys.isEmpty()}">No API keys yet.</p>
     </th:block>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>

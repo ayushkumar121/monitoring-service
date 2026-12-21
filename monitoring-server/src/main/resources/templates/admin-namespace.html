@@ -1,19 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${namespace.name})}"></head>
-<body>
-
-<nav th:replace="~{fragments/layout :: sidebar('namespaces')}"></nav>
-
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/page :: page(${namespace.name}, 'namespaces', ~{::main})}">
 <main>
     <div class="page-header">
         <div class="title">
-            <a class="icon-button" th:href="@{/dashboard/admin/namespaces}" aria-label="All namespaces" title="All namespaces">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m12 19-7-7 7-7"/>
-                    <path d="M19 12H5"/>
-                </svg>
-            </a>
+            <a th:replace="~{fragments/service :: back-link(@{/dashboard/admin/namespaces}, 'All namespaces')}"></a>
             <h1><span class="namespace" th:text="${namespace.name + '/'}"></span>Members</h1>
         </div>
         <form method="post" th:action="@{/dashboard/admin/namespaces/{id}/delete(id=${namespace.id})}"
@@ -75,8 +66,4 @@
     </table>
     <p class="empty" th:if="${members.isEmpty()}">No members yet.</p>
 </main>
-
-<footer th:replace="~{fragments/layout :: footer}"></footer>
-
-</body>
 </html>
